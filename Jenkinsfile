@@ -1,0 +1,200 @@
+/*
+ * CI/CD pipeline for spring-petclinic (requirement E02 - Pipeline as Code).
+ *
+ * Run by a Multibranch Pipeline: Jenkins builds every branch, pull request and tag of the
+ * GitHub repository, triggered by GitHub webhooks (see docs/JENKINS.md).
+ *
+ * Stage order (fixed by the project specification):
+ *   checkout -> build -> unit tests -> integration tests -> SonarQube analysis -> Quality Gate
+ *   -> OWASP Dependency-Check -> package -> publish to Nexus -> Docker build -> Trivy scan
+ *   -> push image -> deploy to Minikube -> smoke tests
+ *
+ * Rules:
+ *   - Declarative pipelines stop at the first failing stage: every later stage is skipped,
+ *     so nothing is packaged, published or deployed after a failed check.
+ *   - Publishing, pushing and deploying only happen on 'main' or on a tag.
+ *   - Stages planned for later milestones are already in place (to keep the order visible in
+ *     the stage view) and are switched on milestone by milestone: J2 (SonarQube, Quality Gate,
+ *     package, Nexus, Docker build, push), J3 (deploy, smoke tests), J4 (Dependency-Check, Trivy).
+ */
+pipeline {
+    agent any
+
+    tools {
+        // Temurin 17 shipped in the Jenkins image (infra/jenkins/Dockerfile), declared in JCasC
+        jdk 'jdk17'
+    }
+
+    options {
+        // The explicit Checkout stage below does the checkout, so it appears in the stage view
+        skipDefaultCheckout(true)
+        timestamps()
+        timeout(time: 45, unit: 'MINUTES')
+        // Two builds of the same branch never run at the same time
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5'))
+    }
+
+    environment {
+        // -B: batch mode (non-interactive), -ntp: no download progress noise in the logs
+        MAVEN_ARGS = '-B -ntp'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+                script {
+                    // Version used everywhere for traceability (E03):
+                    // <pom version>-<Jenkins build number>-<git short SHA>, e.g. 4.0.0-SNAPSHOT-42-a1b2c3d
+                    env.GIT_SHORT_SHA = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+                    env.POM_VERSION = readMavenPom(file: 'pom.xml').version
+                    env.APP_VERSION = "${env.POM_VERSION}-${env.BUILD_NUMBER}-${env.GIT_SHORT_SHA}"
+                    currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.APP_VERSION}"
+                }
+                echo "Building ${env.APP_VERSION} from ${env.BRANCH_NAME}"
+            }
+        }
+
+        stage('Build') {
+            steps {
+                // Compiles main code and runs the format and nohttp checks (validate phase).
+                // build.number goes into the jar manifest and /actuator/info.
+                sh './mvnw $MAVEN_ARGS clean compile -Dbuild.number=$BUILD_NUMBER'
+            }
+        }
+
+        stage('Unit tests') {
+            steps {
+                // Surefire: *Test / *Tests classes
+                sh './mvnw $MAVEN_ARGS test -Dbuild.number=$BUILD_NUMBER'
+            }
+            post {
+                always {
+                    junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: false
+                }
+            }
+        }
+
+        stage('Integration tests') {
+            steps {
+                // Failsafe: *IT classes against a MySQL Testcontainers database. The container runs
+                // in the Docker-in-Docker service (DOCKER_HOST is set on the Jenkins container).
+                // test-compile + the Failsafe goals: the unit tests are not run a second time.
+                // failIfNoTests: finding no *IT class is a failure, never a silent success.
+                sh './mvnw $MAVEN_ARGS test-compile failsafe:integration-test failsafe:verify -DfailIfNoTests=true -Dbuild.number=$BUILD_NUMBER'
+            }
+            post {
+                always {
+                    junit testResults: 'target/failsafe-reports/*.xml', allowEmptyResults: false
+                }
+            }
+        }
+
+        stage('SonarQube analysis') {
+            when { expression { false } } // enabled in J2
+            steps {
+                echo 'SonarQube analysis with JaCoCo coverage'
+            }
+        }
+
+        stage('Quality Gate') {
+            when { expression { false } } // enabled in J2: waitForQualityGate abortPipeline: true
+            steps {
+                echo 'Wait for the SonarQube Quality Gate'
+            }
+        }
+
+        stage('OWASP Dependency-Check') {
+            when { expression { false } } // enabled in J4: failBuildOnCVSS = 7
+            steps {
+                echo 'Scan dependencies for known vulnerabilities'
+            }
+        }
+
+        stage('Package') {
+            when { expression { false } } // enabled in J2
+            steps {
+                echo 'Build the executable jar'
+            }
+        }
+
+        stage('Publish to Nexus') {
+            when {
+                allOf {
+                    expression { false } // enabled in J2
+                    anyOf { branch 'main'; buildingTag() }
+                }
+            }
+            steps {
+                echo 'mvn deploy to maven-snapshots / maven-releases'
+            }
+        }
+
+        stage('Docker build') {
+            when { expression { false } } // enabled in J2
+            steps {
+                echo "Build image tagged ${env.APP_VERSION}"
+            }
+        }
+
+        stage('Trivy image scan') {
+            when { expression { false } } // enabled in J4: --severity HIGH,CRITICAL --exit-code 1
+            steps {
+                echo 'Scan the image for HIGH and CRITICAL vulnerabilities'
+            }
+        }
+
+        stage('Push image') {
+            when {
+                allOf {
+                    expression { false } // enabled in J2
+                    anyOf { branch 'main'; buildingTag() }
+                }
+            }
+            steps {
+                echo 'Push the image to the Nexus Docker registry'
+            }
+        }
+
+        stage('Deploy to Minikube') {
+            when {
+                allOf {
+                    expression { false } // enabled in J3
+                    anyOf { branch 'main'; buildingTag() }
+                }
+            }
+            steps {
+                echo 'kubectl apply and wait for the rollout'
+            }
+        }
+
+        stage('Smoke tests') {
+            when {
+                allOf {
+                    expression { false } // enabled in J3
+                    anyOf { branch 'main'; buildingTag() }
+                }
+            }
+            steps {
+                echo 'scripts/smoke-test.sh'
+            }
+        }
+    }
+
+    post {
+        always {
+            // Keep the raw test reports with the build, then free the workspace
+            archiveArtifacts artifacts: 'target/surefire-reports/**, target/failsafe-reports/**',
+                    allowEmptyArchive: true, fingerprint: false
+            cleanWs()
+        }
+        success {
+            echo "Pipeline succeeded for ${env.APP_VERSION}"
+        }
+        failure {
+            echo "Pipeline FAILED for ${env.APP_VERSION ?: env.BRANCH_NAME}: later stages were skipped"
+        }
+    }
+}
