@@ -250,6 +250,36 @@
           </execution>
         </executions>
       </plugin>
+      <!-- Unit tests (E04) run with Surefire (*Test / *Tests).
+      PostgresIntegrationTests is excluded: this project targets MySQL only, and that upstream
+      test starts PostgreSQL through Docker Compose on the fixed host port 5432, which fails on
+      any machine or CI agent where that port is taken. MySQL is covered by Testcontainers
+      (random port) in MySqlIntegrationTests and in our *IT classes. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>**/PostgresIntegrationTests.java</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+      <!-- Integration tests (E05): classes named *IT run with Failsafe, after packaging,
+      against a MySQL Testcontainers database. Surefire keeps running unit tests (*Test /
+      *Tests). Reports are written to target/failsafe-reports, separate from
+      target/surefire-reports. The version comes from the Spring Boot parent. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
