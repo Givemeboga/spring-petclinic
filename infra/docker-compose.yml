@@ -1,0 +1,73 @@
+# Local CI/CD toolchain for spring-petclinic.
+#
+#   cp infra/.env.example infra/.env     # then fill in the values
+#   docker compose -f infra/docker-compose.yml up -d --build
+#
+# Services:
+#   jenkins  - controller with JDK 17 and the Docker CLI, configured as code   -> http://localhost:8085
+#   docker   - Docker-in-Docker daemon used by the pipeline (Testcontainers, image builds).
+#              Builds never touch the host Docker daemon or its containers.
+#   smee     - relays GitHub webhooks from a smee.io channel to Jenkins
+#
+# SonarQube and Nexus are added in milestone J2.
+
+name: petclinic-ci
+
+services:
+  jenkins:
+    build: ./jenkins
+    image: petclinic-ci/jenkins:2.580.3
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Talk to the Docker-in-Docker daemon over TLS
+      DOCKER_HOST: tcp://docker:2376
+      DOCKER_CERT_PATH: /certs/client
+      DOCKER_TLS_VERIFY: "1"
+    ports:
+      - "8085:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - docker-certs-client:/certs/client:ro
+    depends_on:
+      - docker
+    networks:
+      - ci
+
+  docker:
+    image: docker:29.10.1-dind
+    restart: unless-stopped
+    # Required by Docker-in-Docker. The daemon is only reachable from the ci network, with TLS.
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - docker-certs-ca:/certs/ca
+      - docker-certs-client:/certs/client
+      - docker-data:/var/lib/docker
+    networks:
+      ci:
+        aliases:
+          - docker
+
+  smee:
+    build: ./smee
+    image: petclinic-ci/smee:5.0.0
+    restart: unless-stopped
+    environment:
+      SMEE_URL: ${SMEE_URL}
+      SMEE_TARGET: http://jenkins:8080/github-webhook/
+    depends_on:
+      - jenkins
+    networks:
+      - ci
+
+volumes:
+  jenkins-home:
+  docker-certs-ca:
+  docker-certs-client:
+  docker-data:
+
+networks:
+  ci:
+    name: petclinic-ci
