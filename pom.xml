@@ -22,6 +22,11 @@
     <!-- Important for reproducible builds. Update using e.g. ./mvnw versions:set -DnewVersion=... -->
     <project.build.outputTimestamp>2026-11-28T00:00:00Z</project.build.outputTimestamp>
 
+    <!-- CI properties (E03). Jenkins passes -Dbuild.number=${BUILD_NUMBER}; local builds show
+    "local". The number is written to the jar manifest and to /actuator/info, next to the git
+    commit id, so every artifact can be traced back to its build and commit. -->
+    <build.number>local</build.number>
+
     <!-- Web dependencies -->
     <webjars-bootstrap.version>5.3.9</webjars-bootstrap.version>
     <webjars-font-awesome.version>4.7.0</webjars-font-awesome.version>
@@ -245,10 +250,26 @@
                 <encoding.reporting>${project.reporting.outputEncoding}</encoding.reporting>
                 <java.source>${java.version}</java.source>
                 <java.target>${java.version}</java.target>
+                <number>${build.number}</number>
               </additionalProperties>
             </configuration>
           </execution>
         </executions>
+      </plugin>
+      <!-- Traceability (E03): version, CI build number and git commit in the jar manifest.
+      git.commit.id.abbrev is set by git-commit-id-maven-plugin during the initialize phase. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Implementation-Version>${project.version}</Implementation-Version>
+              <Build-Number>${build.number}</Build-Number>
+              <Git-Commit>${git.commit.id.abbrev}</Git-Commit>
+            </manifestEntries>
+          </archive>
+        </configuration>
       </plugin>
       <!-- Unit tests (E04) run with Surefire (*Test / *Tests).
       PostgresIntegrationTests is excluded: this project targets MySQL only, and that upstream

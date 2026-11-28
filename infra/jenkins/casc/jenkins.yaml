@@ -1,0 +1,53 @@
+# Jenkins Configuration as Code: the whole controller configuration lives here, so a fresh
+# Jenkins is ready to build without any manual click.
+# Every ${VARIABLE} comes from infra/.env (never committed; see infra/.env.example).
+
+jenkins:
+  systemMessage: "spring-petclinic CI/CD - Projet fil rouge DevOps / DevSecOps (ESPRIT)"
+  numExecutors: 2
+  mode: NORMAL
+  # No default admin/admin: the only account is created from infra/.env, sign-up is disabled
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID}"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  # CSRF protection is enabled by default (crumb issuer), nothing to configure
+
+unclassified:
+  location:
+    url: "${JENKINS_URL}"
+  # Incoming GitHub webhooks must be signed with this secret (same value in the GitHub webhook)
+  gitHubPluginConfig:
+    hookSecretConfigs:
+      - credentialsId: "github-webhook-secret"
+
+tool:
+  jdk:
+    installations:
+      - name: "jdk17"
+        home: "/opt/java/jdk17"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          # Fine-grained GitHub token: read the repository, write commit statuses on PRs
+          - usernamePassword:
+              scope: GLOBAL
+              id: "github-token"
+              username: "${GITHUB_USER}"
+              password: "${GITHUB_TOKEN}"
+              description: "GitHub token used by the Multibranch Pipeline"
+          - string:
+              scope: SYSTEM
+              id: "github-webhook-secret"
+              secret: "${GITHUB_WEBHOOK_SECRET}"
+              description: "Secret used to verify GitHub webhook signatures"
+
+jobs:
+  - file: /usr/share/jenkins/ref/casc/jobs/spring-petclinic.groovy
