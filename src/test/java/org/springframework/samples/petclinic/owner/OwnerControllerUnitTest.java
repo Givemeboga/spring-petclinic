@@ -59,7 +59,8 @@ class OwnerControllerUnitTest {
 
 		verify(this.owners).save(owner);
 		assertThat(view).isEqualTo("redirect:/owners/42");
-		assertThat(this.redirectAttributes.getFlashAttributes().get("message")).isEqualTo("New Owner Created");
+		assertThat(this.redirectAttributes.getFlashAttributes().get("message"))
+			.isEqualTo("Owner created (wrong on purpose)");
 	}
 
 	@Test
