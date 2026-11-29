@@ -218,7 +218,7 @@ only (no `@use`/`math.div`), as Bootstrap 5.3 itself still supports.
 
 ## 8. Internationalization
 
-### New message keys (planned)
+### New message keys
 
 | Key | English value |
 |-----|---------------|
@@ -269,6 +269,8 @@ labels `'Name'`, `'Birth Date'`, `'Type'`, the visit form labels `'Date'`, `'Des
   controllers, which this milestone does not do.
 - Owners list pagination links (`/owners?page=N`) drop the `lastName` filter; fixing it means a route
   parameter change and is left to the owners of the controller.
+- Persian (`fa`) right-to-left layout (Bootstrap RTL build + `dir="rtl"`) — proposed follow-up.
+- `favicon.png` is still the Spring leaf; a PetClinic icon can replace it later.
 
 ## 9. Evidence
 
@@ -279,3 +281,25 @@ labels `'Name'`, `'Birth Date'`, `'Type'`, the visit form labels `'Date'`, `'Des
 Screen list and file names: `01-welcome`, `02-find-owners`, `03-find-owners-not-found`,
 `04-owners-list`, `05-owner-details` (owner 6), `06-owner-form-errors`, `07-pet-form`,
 `08-visit-form`, `09-vets`, `10-error` — suffixed `-1440`, `-375`, `-768`.
+
+## 10. Changes outside the UI files
+
+- `pom.xml`: `org.webjars.npm:font-awesome:4.7.0` replaced by
+  `org.webjars.npm:bootstrap-icons:1.13.1` (approved).
+- `CrashControllerIntegrationTests.triggerExceptionHtml`: the error page title is now the page `h1`
+  instead of an `h2`; the assertion expects `<h1` / `</h1>` around "Something happened..." (approved,
+  to be acknowledged by the owner of the tests in the pull request review). The smoke test script is
+  unchanged.
+
+## 11. Verification
+
+| Check | Result |
+|-------|--------|
+| `./mvnw -B verify` (Docker running) | 95 unit + 7 integration tests green; format and nohttp checks pass |
+| `I18nPropertiesSyncTest` | passes (same keys in every file, no hard-coded template text) |
+| Smoke-test strings | `Betty Davis`, `Harold Davis` on `/owners?lastName=Davis`; `James Carter` on `/vets.html` |
+| Keyboard | Tab order checked on all 9 screens at 1440px: skip link, navigation, page actions, fields, then primary button; every stop shows the focus ring (date inputs included). Mobile menu opens with Enter (`aria-expanded` updates). |
+| Responsive | Every screen captured at 375, 768 and 1440px; tables stack on phones, no horizontal page scroll |
+| Inline styles / scripts | none (`grep 'style="'` and `<script>` blocks in templates: 0) |
+| External URLs in templates / SCSS | none besides the Thymeleaf XML namespace |
+| `!important`, `<img>` without `alt`, `<th>` without `scope` | none |
