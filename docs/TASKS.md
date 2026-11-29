@@ -22,9 +22,9 @@ Status: `todo` · `in progress` · `review` · `done`
 | T12 | E08 | J3 | `docker-compose.yml` (app + MySQL) with `.env.example` | Member C | done | #11 |
 | T13 | E09 | J3 | Kubernetes manifests (namespace, MySQL, app, ConfigMap, Secret template, probes, resources) | Member A | done | #12 |
 | T14 | E09 | J3 | Deploy stage to Minikube, `scripts/smoke-test.sh`, `scripts/rollback.sh` | Member A | done | #12 |
-| T15 | — | J3.5 | UI redesign (`docs/DESIGN.md`, tokens, all screens) | Member B | todo | |
-| T16 | E10 | J4 | Micrometer Prometheus endpoint, Prometheus + Grafana on Minikube | Member B | review | |
-| T17 | E10 | J4 | Grafana dashboard JSON, alert rule and trigger procedure | Member B | review | |
-| T18 | E11 | J4 | OWASP Dependency-Check (`failBuildOnCVSS=7`) and Trivy image scan, exception procedure | Member C | todo | |
+| T15 | — | J3.5 | UI redesign (`docs/DESIGN.md`, tokens, all screens) | Member B | done | #16 |
+| T16 | E10 | J4 | Micrometer Prometheus endpoint, Prometheus + Grafana on Minikube | Member B | done | #17 |
+| T17 | E10 | J4 | Grafana dashboard JSON, alert rule and trigger procedure | Member B | done | #17 |
+| T18 | E11 | J4 | OWASP Dependency-Check (`failBuildOnCVSS=7`) and Trivy image scan, exception procedure | Member C | review | |
 | T19 | E12 | J4 | `README.md`, `docs/RUNBOOK.md` (diagnostics, MySQL backup/restore, rollback) | Member C | todo | |
 | T20 | — | J4 | `docs/EVIDENCE.md`, `docs/report/`, `docs/DEMO.md`, `docs/WORK_SPLIT.md` | All | todo | |

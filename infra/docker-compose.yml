@@ -37,6 +37,8 @@ services:
       PETCLINIC_DB_PASSWORD: ${PETCLINIC_DB_PASSWORD}
       PETCLINIC_DB_ROOT_PASSWORD: ${PETCLINIC_DB_ROOT_PASSWORD}
       NEXUS_PULL_PASSWORD: ${NEXUS_PULL_PASSWORD}
+      # OWASP Dependency-Check: NVD API key (Jenkins credential nvd-api-key)
+      NVD_API_KEY: ${NVD_API_KEY}
       # Talk to the Docker-in-Docker daemon over TLS
       DOCKER_HOST: tcp://docker:2376
       DOCKER_CERT_PATH: /certs/client

@@ -32,6 +32,7 @@
     settings file injected by Jenkins (servers nexus-releases / nexus-snapshots). -->
     <nexus.url>http://localhost:8081</nexus.url>
     <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
+    <dependency-check.version>13.0.0</dependency-check.version>
 
     <!-- SonarQube analysis (E06) -->
     <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
@@ -186,6 +187,34 @@
           <groupId>org.sonarsource.scanner.maven</groupId>
           <artifactId>sonar-maven-plugin</artifactId>
           <version>${sonar-maven-plugin.version}</version>
+        </plugin>
+        <!-- OWASP Dependency-Check (E11): known vulnerabilities (NVD) in the runtime dependencies.
+        Run by the "OWASP Dependency-Check" stage: ./mvnw org.owasp:dependency-check-maven:check
+        - failBuildOnCVSS 7: any HIGH or CRITICAL vulnerability fails the build
+        - the NVD API key is read from the NVD_API_KEY environment variable (Jenkins credential),
+          never written on a command line or in this file
+        - accepted exceptions: dependency-check-suppressions.xml (justification, owner, expiry)
+        - OSS Index analyzer disabled: it now requires a separate Sonatype account; NVD is the source
+        - test-scoped dependencies are not shipped and are not scanned -->
+        <plugin>
+          <groupId>org.owasp</groupId>
+          <artifactId>dependency-check-maven</artifactId>
+          <version>${dependency-check.version}</version>
+          <configuration>
+            <failBuildOnCVSS>7</failBuildOnCVSS>
+            <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+            <suppressionFiles>
+              <suppressionFile>${project.basedir}/dependency-check-suppressions.xml</suppressionFile>
+            </suppressionFiles>
+            <formats>
+              <format>HTML</format>
+              <format>JSON</format>
+            </formats>
+            <skipTestScope>true</skipTestScope>
+            <ossIndexAnalyzerEnabled>false</ossIndexAnalyzerEnabled>
+            <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+            <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
+          </configuration>
         </plugin>
         <!-- Pinned: Jenkins sets the release version from the Git tag (versions:set) -->
         <plugin>
