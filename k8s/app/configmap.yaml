@@ -1,0 +1,21 @@
+# Non-secret configuration of the application (externalized: the image is the same everywhere).
+# Database credentials come from the petclinic-db Secret, not from here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: petclinic-config
+  namespace: petclinic
+  labels:
+    app.kubernetes.io/name: petclinic
+    app.kubernetes.io/part-of: petclinic
+data:
+  SPRING_PROFILES_ACTIVE: "mysql"
+  MYSQL_URL: "jdbc:mysql://mysql:3306/petclinic"
+  # Health groups used by the Kubernetes probes:
+  #   /actuator/health/liveness  - is the JVM alive? (never depends on the database)
+  #   /actuator/health/readiness - can it serve traffic? (includes the database connection)
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+  MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: "readinessState,db"
+  # Graceful shutdown: in-flight requests finish before the pod stops (rolling updates, rollbacks)
+  SERVER_SHUTDOWN: "graceful"
+  SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: "20s"

@@ -1,0 +1,57 @@
+# Kubernetes identity used by Jenkins to deploy (least privilege).
+# Applied once by an administrator (infra/minikube/setup.sh), never by the pipeline itself.
+#
+# Jenkins can only manage the application's own resources, and only in the petclinic namespace:
+# no cluster-wide rights, no access to other namespaces, no RBAC changes, no exec into pods.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jenkins-deployer
+  namespace: petclinic
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: petclinic-deployer
+  namespace: petclinic
+rules:
+  # Workloads: apply, roll out, roll back (rollout undo patches the Deployment)
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  # Configuration, storage and networking of the application
+  - apiGroups: [""]
+    resources: ["services", "configmaps", "secrets", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+  # Diagnostics in the build logs when a rollout fails
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-deployer
+  namespace: petclinic
+subjects:
+  - kind: ServiceAccount
+    name: jenkins-deployer
+    namespace: petclinic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: petclinic-deployer
+---
+# Long-lived token for the service account, read by setup.sh to build Jenkins' kubeconfig
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jenkins-deployer-token
+  namespace: petclinic
+  annotations:
+    kubernetes.io/service-account.name: jenkins-deployer
+type: kubernetes.io/service-account-token

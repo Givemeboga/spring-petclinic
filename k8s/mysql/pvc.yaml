@@ -1,0 +1,16 @@
+# Persistent storage of the database: the data survives pod restarts, redeployments and rollbacks.
+# Default StorageClass of Minikube (hostPath provisioner).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+  namespace: petclinic
+  labels:
+    app.kubernetes.io/name: mysql
+    app.kubernetes.io/part-of: petclinic
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,11 @@
+# Namespace of the application (requirement E09). Created once by infra/minikube/setup.sh;
+# the pipeline only works inside it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: petclinic
+  labels:
+    app.kubernetes.io/part-of: petclinic
+    # Pod Security Admission: pods that do not meet the "restricted" profile are reported
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
