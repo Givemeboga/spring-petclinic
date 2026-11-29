@@ -14,8 +14,8 @@
  *     so nothing is packaged, published or deployed after a failed check.
  *   - Publishing, pushing and deploying only happen on 'main' or on a tag.
  *   - Stages planned for later milestones are already in place (to keep the order visible in
- *     the stage view) and are switched on milestone by milestone: J2 (Docker build,
- *     push), J3 (deploy, smoke tests), J4 (Dependency-Check, Trivy).
+ *     the stage view) and are switched on milestone by milestone:
+ *     J3 (deploy, smoke tests), J4 (Dependency-Check, Trivy).
  */
 pipeline {
     agent any
@@ -38,6 +38,10 @@ pipeline {
     environment {
         // -B: batch mode (non-interactive), -ntp: no download progress noise in the logs
         MAVEN_ARGS = '-B -ntp'
+        // Nexus docker-hosted registry. Same address for the Docker-in-Docker daemon used by the
+        // builds and for Minikube, so the image name is the same everywhere (see docs/DOCKER.md).
+        REGISTRY = 'host.docker.internal:8082'
+        IMAGE_NAME = 'spring-petclinic'
     }
 
     stages {
@@ -171,9 +175,20 @@ pipeline {
         }
 
         stage('Docker build') {
-            when { expression { false } } // enabled in J2
             steps {
-                echo "Build image tagged ${env.APP_VERSION}"
+                script {
+                    // Tag = build version (<version>-<build>-<sha>, or X.Y.Z for a release tag):
+                    // never only 'latest', so every running container can be traced to its build.
+                    env.IMAGE = "${env.REGISTRY}/${env.IMAGE_NAME}:${env.APP_VERSION}"
+                }
+                // The image is built from the jar of the Package stage (the tested artifact).
+                // OCI labels record the version, the git commit and the build date.
+                sh '''docker build \
+                        --build-arg VERSION="$APP_VERSION" \
+                        --build-arg REVISION="$GIT_SHORT_SHA" \
+                        --build-arg CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                        --tag "$IMAGE" .
+                      docker image inspect "$IMAGE" --format "Built {{index .RepoTags 0}} - user {{.Config.User}} - {{.Size}} bytes"'''
             }
         }
 
@@ -186,13 +201,19 @@ pipeline {
 
         stage('Push image') {
             when {
-                allOf {
-                    expression { false } // enabled in J2
-                    anyOf { branch 'main'; buildingTag() }
-                }
+                anyOf { branch 'main'; buildingTag() }
             }
             steps {
-                echo 'Push the image to the Nexus Docker registry'
+                // Login with the nexus-deployer credential (masked in the logs), in a temporary Docker
+                // config directory that is deleted right after: the password is never kept on disk.
+                // docker-hosted is "allow once": an existing tag can never be overwritten.
+                withCredentials([usernamePassword(credentialsId: 'nexus-deployer',
+                                                  usernameVariable: 'NEXUS_USER', passwordVariable: 'NEXUS_PASSWORD')]) {
+                    sh '''export DOCKER_CONFIG="$(mktemp -d)"
+                          trap 'docker logout "$REGISTRY" >/dev/null 2>&1; rm -rf "$DOCKER_CONFIG"' EXIT
+                          echo "$NEXUS_PASSWORD" | docker login --username "$NEXUS_USER" --password-stdin "$REGISTRY"
+                          docker push "$IMAGE"'''
+                }
             }
         }
 
@@ -226,6 +247,9 @@ pipeline {
             // Keep the raw test reports with the build, then free the workspace
             archiveArtifacts artifacts: 'target/surefire-reports/**, target/failsafe-reports/**',
                     allowEmptyArchive: true, fingerprint: false
+            // Remove the local image from the Docker-in-Docker daemon (it is in Nexus if it was
+            // pushed), so the daemon's disk does not grow with every build
+            sh 'if [ -n "$IMAGE" ]; then docker image rm -f "$IMAGE" >/dev/null 2>&1 || true; fi'
             cleanWs()
         }
         success {
