@@ -19,9 +19,9 @@ Status: `todo` · `in progress` · `review` · `done`
 | T09 | E06 | J2 | Fix major Sonar issues, record before/after in `docs/evidence/` | Member C | done | #6 |
 | T10 | E07 | J2 | Nexus `distributionManagement`, `mvn deploy` from Jenkins, `settings.xml` from Jenkins | Member A | done | #7 |
 | T11 | E08 | J2 | Multi-stage `Dockerfile`, `.dockerignore`, image tagged version + SHA, push to registry | Member C | done | #8 |
-| T12 | E08 | J3 | `docker-compose.yml` (app + MySQL) with `.env.example` | Member C | review | |
-| T13 | E09 | J3 | Kubernetes manifests (namespace, MySQL, app, ConfigMap, Secret template, probes, resources) | Member A | review | |
-| T14 | E09 | J3 | Deploy stage to Minikube, `scripts/smoke-test.sh`, `scripts/rollback.sh` | Member A | review | |
+| T12 | E08 | J3 | `docker-compose.yml` (app + MySQL) with `.env.example` | Member C | done | #11 |
+| T13 | E09 | J3 | Kubernetes manifests (namespace, MySQL, app, ConfigMap, Secret template, probes, resources) | Member A | done | #12 |
+| T14 | E09 | J3 | Deploy stage to Minikube, `scripts/smoke-test.sh`, `scripts/rollback.sh` | Member A | done | #12 |
 | T15 | — | J3.5 | UI redesign (`docs/DESIGN.md`, tokens, all screens) | Member B | todo | |
 | T16 | E10 | J4 | Micrometer Prometheus endpoint, Prometheus + Grafana on Minikube | Member B | todo | |
 | T17 | E10 | J4 | Grafana dashboard JSON, alert rule and trigger procedure | Member B | todo | |
