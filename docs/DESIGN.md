@@ -48,6 +48,17 @@ All tokens are in `src/main/scss/_tokens.scss`. They feed Bootstrap's SCSS varia
 is imported (`_bootstrap-variables.scss`). They are also exposed on `:root` as `--pc-*` custom
 properties (`_root.scss`).
 
+No layer file (`_base`, `_layout`, `_components`, `_pages`) holds a raw size, color, radius,
+offset or duration: each goes through a `--pc-*` property. Component sizes are tokens too, so they
+can be found and tuned in one place:
+
+- control heights (`sm`, `xs`, `search`);
+- icon steps (`sm` 1rem · `md` 1.375 · `lg` 1.625 · `xl` 1.75rem, `inline` 1.25em);
+- illustration widths (`xs` 7.5rem · `sm` 8.5 · `md` 11rem);
+- text measures (`sm` 28rem · `md` 34 · `lg` 38rem);
+- bar and timeline marks;
+- motion offsets (`lift-sm` -1px, `lift-md` -2px, `nudge` 3px, `wiggle` -10deg).
+
 ### 2.1 Color
 
 Contrast ratios use these backgrounds:
@@ -118,7 +129,8 @@ Dates, phone numbers and counts use `tabular-nums`.
   `4` 1 · `5` 1.5 · `6` 2 · `7` 3rem.
 - **Radius:**
   - `sm` 8px: chips' inner parts;
-  - `base` 12px: inputs, tiles, nav items;
+  - `base` 12px: inputs, tiles, nav items, the brand mark;
+  - `md` 14px: large icon chips;
   - `lg` 18px: cards, tables;
   - pill: buttons, search field, chips, pagination.
 - **Shadows:** two levels.
@@ -202,7 +214,8 @@ Dates, phone numbers and counts use `tabular-nums`.
 **Home (dashboard)**, top to bottom:
 
 1. A localized date, a greeting that follows the time of day (morning / afternoon / evening), and a
-   one-line lead.
+   one-line lead. Both use the clinic's time zone (`petclinic.time-zone`, default `Africa/Tunis`),
+   not the server clock, which is UTC in the container.
 2. The owner search; the dog-and-cat illustration sits on the right.
 3. "At a glance": one card split into four cells. Owners, pets, recorded visits and veterinarians are
    live counts from the database.
@@ -280,15 +293,19 @@ Approved:
     `findRecentVisits(Pageable)` (JPQL). Two read-only records were added, `PetTypeCount` and
     `RecentVisit`.
   - `VetRepository`: `count()`.
-  - `WelcomeController` adds `ownerCount`, `petCount`, `visitCount`, `vetCount`, `petsByType` and
-    `recentVisits` to the model.
-- `WelcomeControllerTests`: the repositories are mocked; two tests cover the overview attributes and
-  an empty clinic.
+  - `WelcomeController` adds `ownerCount`, `petCount`, `visitCount`, `vetCount`, `petsByType`,
+    `recentVisits` and `now` to the model. `now` is the current time in the clinic time zone.
+  - `application.properties`: `petclinic.time-zone=Africa/Tunis`.
+- `WelcomeControllerTests`: the repositories are mocked. Three tests cover the overview attributes,
+  an empty clinic and the clinic time zone.
+- `HomeDashboardIT` (MySQL, Testcontainers): it compares the counts, patients by type and latest
+  visits with plain SQL on the same database, checks them against the seeded data, and checks the
+  rendered home page.
 - `CrashControllerIntegrationTests`: its test context scans only the `system` package and has no
   database. Since the home controller now needs the repositories, the test declares two `@MockitoBean`
   fields (`OwnerRepository`, `VetRepository`). The assertions are unchanged.
-- **Fonts.** `fonts/fraunces-variable.woff2` and `fonts/fraunces-OFL.txt` (the license URL is
-  normalised to https for the nohttp check).
+- **Fonts.** `fonts/fraunces-variable.woff2` and `fonts/fraunces-OFL.txt`. The licence text is kept
+  verbatim; its `http://scripts.sil.org/OFL` URL is listed in `src/checkstyle/nohttp-allowlist.lines`.
 
 From the first iteration, unchanged: the Bootstrap Icons webjar in `pom.xml`, and the `h1` assertion
 in `CrashControllerIntegrationTests`.
@@ -315,7 +332,7 @@ Each name is suffixed `-1440`, `-375` and `-768`.
 
 | Check | Result |
 |-------|--------|
-| `./mvnw -B verify` (Docker running) | 97 unit + 7 integration tests green; Spring Java Format and nohttp checks pass |
+| `./mvnw -B verify` (Docker running) | 98 unit + 10 integration tests green (incl. `HomeDashboardIT` on MySQL); Spring Java Format and nohttp checks pass |
 | `I18nPropertiesSyncTest` | passes: same keys in every file, no hard-coded template text |
 | Smoke-test strings | `Betty Davis` and `Harold Davis` on `/owners?lastName=Davis`; `James Carter` on `/vets.html` |
 | Keyboard | Every stop shows the focus ring. The search field shows it on the pill (`:focus-within`). The drawer opens with Enter. |
