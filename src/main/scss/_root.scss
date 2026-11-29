@@ -82,6 +82,49 @@
   --pc-transition-fast: #{$pc-transition-fast};
   --pc-transition-lift: #{$pc-transition-lift};
 
+  // Component sizes, data marks and motion offsets.
+  --pc-font-size-title: #{$pc-font-size-title};
+  --pc-font-size-lead: #{$pc-font-size-lead};
+  --pc-font-size-stat: #{$pc-font-size-stat};
+  --pc-font-size-brand: #{$pc-font-size-brand};
+  --pc-letter-spacing-initials: #{$pc-letter-spacing-initials};
+  --pc-chip-padding-y: #{$pc-chip-padding-y};
+  --pc-radius-md: #{$pc-radius-md};
+  --pc-shadow-button: #{$pc-shadow-button};
+  --pc-control-height-sm: #{$pc-control-height-sm};
+  --pc-control-height-xs: #{$pc-control-height-xs};
+  --pc-control-height-search: #{$pc-control-height-search};
+  --pc-viewport-height: #{$pc-viewport-height};
+  --pc-topbar-height: #{$pc-topbar-height};
+  --pc-measure-sm: #{$pc-measure-sm};
+  --pc-measure-md: #{$pc-measure-md};
+  --pc-measure-lg: #{$pc-measure-lg};
+  --pc-hero-aside: #{$pc-hero-aside};
+  --pc-hero-aside-lg: #{$pc-hero-aside-lg};
+  --pc-detail-min: #{$pc-detail-min};
+  --pc-choice-tile: #{$pc-choice-tile};
+  --pc-brand-mark: #{$pc-brand-mark};
+  --pc-icon-inline: #{$pc-icon-inline};
+  --pc-icon-inline-offset: #{$pc-icon-inline-offset};
+  --pc-icon-stroke: #{$pc-icon-stroke};
+  --pc-icon-sm: #{$pc-icon-sm};
+  --pc-icon-md: #{$pc-icon-md};
+  --pc-icon-lg: #{$pc-icon-lg};
+  --pc-icon-xl: #{$pc-icon-xl};
+  --pc-illustration-xs: #{$pc-illustration-xs};
+  --pc-illustration-sm: #{$pc-illustration-sm};
+  --pc-illustration-md: #{$pc-illustration-md};
+  --pc-bar-height: #{$pc-bar-height};
+  --pc-bar-label-width: #{$pc-bar-label-width};
+  --pc-bar-count-width: #{$pc-bar-count-width};
+  --pc-timeline-line: #{$pc-timeline-line};
+  --pc-timeline-dot: #{$pc-timeline-dot};
+  --pc-timeline-dot-top: #{$pc-timeline-dot-top};
+  --pc-lift-sm: #{$pc-lift-sm};
+  --pc-lift-md: #{$pc-lift-md};
+  --pc-nudge: #{$pc-nudge};
+  --pc-wiggle: #{$pc-wiggle};
+
   @include media-breakpoint-up(sm) {
     --pc-font-size-display: #{$pc-font-size-display};
     --pc-font-size-display-lg: #{$pc-font-size-display-lg};

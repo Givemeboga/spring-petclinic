@@ -7,7 +7,7 @@
   gap: var(--pc-space-3);
   align-items: center;
   font-family: var(--pc-font-family-display);
-  font-size: 1.3125rem;
+  font-size: var(--pc-font-size-brand);
   font-weight: var(--pc-font-weight-display);
   font-variation-settings: "SOFT" 100, "WONK" 1;
   color: var(--pc-color-text);
@@ -23,15 +23,15 @@
 .app-brand__mark {
   display: inline-grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--pc-brand-mark);
+  height: var(--pc-brand-mark);
   color: var(--pc-color-text);
   background-color: var(--pc-color-accent);
-  border-radius: 11px;
+  border-radius: var(--pc-radius-base);
 
   .pc-icon {
-    width: 1.375rem;
-    height: 1.375rem;
+    width: var(--pc-icon-md);
+    height: var(--pc-icon-md);
     fill: currentcolor;
     stroke: none;
   }
@@ -43,7 +43,7 @@
   }
 
   .app-brand:hover .app-brand__mark {
-    transform: rotate(-10deg);
+    transform: rotate(var(--pc-wiggle));
   }
 }
 
@@ -69,7 +69,7 @@
   place-items: center;
   width: var(--pc-control-height);
   height: var(--pc-control-height);
-  font-size: 1.375rem;
+  font-size: var(--pc-font-size-heading);
   color: var(--pc-color-text);
   background-color: var(--pc-color-surface);
   border: var(--pc-border-width) solid var(--pc-color-border);
@@ -85,7 +85,7 @@
   .app-shell {
     display: grid;
     grid-template-columns: var(--pc-sidebar-width) minmax(0, 1fr);
-    min-height: 100vh;
+    min-height: var(--pc-viewport-height);
   }
 
   .app-sidebar {
@@ -96,7 +96,7 @@
   .app-sidebar__panel {
     position: sticky;
     top: 0;
-    max-height: 100vh;
+    max-height: var(--pc-viewport-height);
     overflow-y: auto;
   }
 }
@@ -111,7 +111,7 @@
   gap: var(--pc-space-5);
 
   @include media-breakpoint-up(lg) {
-    min-height: 100vh;
+    min-height: var(--pc-viewport-height);
     padding: var(--pc-space-5) var(--pc-space-4);
   }
 }
@@ -144,7 +144,7 @@
     border-radius: var(--pc-radius-base);
 
     .bi {
-      font-size: 1.125rem;
+      font-size: var(--pc-font-size-subheading);
     }
 
     &:hover {
@@ -180,7 +180,7 @@
 
   img {
     display: block;
-    width: 7.5rem;
+    width: var(--pc-illustration-xs);
     height: auto;
     margin-bottom: var(--pc-space-2);
   }
@@ -188,7 +188,7 @@
 
 // The "Error" entry only exists for demos: present but quiet.
 .app-nav--demo .nav-link {
-  min-height: 2rem;
+  min-height: var(--pc-control-height-xs);
   font-size: var(--pc-font-size-small);
   font-weight: var(--pc-font-weight-regular);
 }
@@ -198,10 +198,10 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 100vh;
+  min-height: var(--pc-viewport-height);
 
   @include media-breakpoint-down(lg) {
-    min-height: calc(100vh - 4.25rem);
+    min-height: calc(var(--pc-viewport-height) - var(--pc-topbar-height));
   }
 }
 
@@ -253,7 +253,7 @@
 }
 
 .page-header__lead {
-  max-width: 38rem;
+  max-width: var(--pc-measure-lg);
   margin: var(--pc-space-2) 0 0;
   color: var(--pc-color-text-muted);
 }
