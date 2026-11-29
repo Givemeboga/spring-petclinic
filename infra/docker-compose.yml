@@ -11,9 +11,11 @@
 #   sonarqube       - code quality analysis and Quality Gate                       -> http://localhost:9000
 #   sonarqube-db    - PostgreSQL database of SonarQube
 #   sonarqube-init  - one-shot job: admin password, Quality Gate, webhook, Jenkins token
+#   nexus           - Maven repositories (releases, snapshots) and Docker registry  -> http://localhost:8081
+#   nexus-init      - one-shot job: admin password, no anonymous access, Docker repo, deploy user
 #
 # Each service only receives the variables it needs (no env_file shared by all services).
-# Nexus is added later in milestone J2.
+# Docker registry (Nexus docker-hosted): localhost:8082 from the host, nexus:8082 in the network.
 
 name: petclinic-ci
 
@@ -30,6 +32,7 @@ services:
       GITHUB_TOKEN: ${GITHUB_TOKEN}
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET}
       SONAR_WEBHOOK_SECRET: ${SONAR_WEBHOOK_SECRET}
+      NEXUS_DEPLOY_PASSWORD: ${NEXUS_DEPLOY_PASSWORD}
       # Talk to the Docker-in-Docker daemon over TLS
       DOCKER_HOST: tcp://docker:2376
       DOCKER_CERT_PATH: /certs/client
@@ -45,6 +48,8 @@ services:
       docker:
         condition: service_started
       sonarqube-init:
+        condition: service_completed_successfully
+      nexus-init:
         condition: service_completed_successfully
     networks:
       - ci
@@ -135,6 +140,39 @@ services:
     networks:
       - ci
 
+  nexus:
+    image: sonatype/nexus3:3.98.3
+    restart: unless-stopped
+    environment:
+      # Bounded memory: Nexus otherwise sizes its heap from the whole Docker Desktop VM
+      INSTALL4J_ADD_VM_PARAMS: "-Xms1g -Xmx1g -XX:MaxDirectMemorySize=1g"
+    ports:
+      - "8081:8081"   # UI and Maven repositories
+      - "8082:8082"   # Docker registry (docker-hosted repository connector)
+    volumes:
+      - nexus-data:/nexus-data
+    networks:
+      - ci
+
+  nexus-init:
+    image: curlimages/curl:8.23.0
+    restart: "no"
+    entrypoint: ["sh", "/init/init.sh"]
+    environment:
+      NEXUS_URL: http://nexus:8081
+      NEXUS_ADMIN_PASSWORD: ${NEXUS_ADMIN_PASSWORD}
+      NEXUS_DEPLOY_PASSWORD: ${NEXUS_DEPLOY_PASSWORD}
+      # Explicit opt-in: true only after reading the Nexus Community Edition EULA
+      NEXUS_ACCEPT_EULA: ${NEXUS_ACCEPT_EULA:-false}
+    volumes:
+      - ./nexus/init.sh:/init/init.sh:ro
+      # read-only: only to read the password Nexus generates at its first start
+      - nexus-data:/nexus-data:ro
+    depends_on:
+      - nexus
+    networks:
+      - ci
+
 volumes:
   jenkins-home:
   docker-certs-ca:
@@ -145,6 +183,7 @@ volumes:
   sonarqube-extensions:
   sonarqube-logs:
   sonarqube-secrets:
+  nexus-data:
 
 networks:
   ci:

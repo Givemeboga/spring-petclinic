@@ -14,8 +14,8 @@
  *     so nothing is packaged, published or deployed after a failed check.
  *   - Publishing, pushing and deploying only happen on 'main' or on a tag.
  *   - Stages planned for later milestones are already in place (to keep the order visible in
- *     the stage view) and are switched on milestone by milestone: J2 (package,
- *     Nexus, Docker build, push), J3 (deploy, smoke tests), J4 (Dependency-Check, Trivy).
+ *     the stage view) and are switched on milestone by milestone: J2 (Docker build,
+ *     push), J3 (deploy, smoke tests), J4 (Dependency-Check, Trivy).
  */
 pipeline {
     agent any
@@ -46,11 +46,20 @@ pipeline {
             steps {
                 checkout scm
                 script {
-                    // Version used everywhere for traceability (E03):
-                    // <pom version>-<Jenkins build number>-<git short SHA>, e.g. 4.0.0-SNAPSHOT-42-a1b2c3d
                     env.GIT_SHORT_SHA = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
-                    env.POM_VERSION = readMavenPom(file: 'pom.xml').version
-                    env.APP_VERSION = "${env.POM_VERSION}-${env.BUILD_NUMBER}-${env.GIT_SHORT_SHA}"
+                    if (env.TAG_NAME) {
+                        // Release build (E07): tag v1.2.0 -> Maven version 1.2.0, published to
+                        // maven-releases. The pom is only changed in the build workspace.
+                        env.POM_VERSION = env.TAG_NAME.replaceFirst(/^v/, '')
+                        sh "./mvnw \$MAVEN_ARGS -q org.codehaus.mojo:versions-maven-plugin:set -DnewVersion=${env.POM_VERSION} -DgenerateBackupPoms=false"
+                        env.APP_VERSION = env.POM_VERSION
+                    }
+                    else {
+                        // Version used everywhere for traceability (E03):
+                        // <pom version>-<Jenkins build number>-<git short SHA>, e.g. 4.0.0-SNAPSHOT-42-a1b2c3d
+                        env.POM_VERSION = readMavenPom(file: 'pom.xml').version
+                        env.APP_VERSION = "${env.POM_VERSION}-${env.BUILD_NUMBER}-${env.GIT_SHORT_SHA}"
+                    }
                     currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.APP_VERSION}"
                 }
                 echo "Building ${env.APP_VERSION} from ${env.BRANCH_NAME}"
@@ -135,21 +144,29 @@ pipeline {
         }
 
         stage('Package') {
-            when { expression { false } } // enabled in J2
             steps {
-                echo 'Build the executable jar'
+                // Executable jar with the build number and git commit in its manifest. Tests already
+                // ran in the stages above.
+                sh './mvnw $MAVEN_ARGS package -DskipTests -Dbuild.number=$BUILD_NUMBER'
+                archiveArtifacts artifacts: 'target/spring-petclinic-*.jar', fingerprint: true
             }
         }
 
         stage('Publish to Nexus') {
             when {
-                allOf {
-                    expression { false } // enabled in J2
-                    anyOf { branch 'main'; buildingTag() }
-                }
+                anyOf { branch 'main'; buildingTag() }
             }
             steps {
-                echo 'mvn deploy to maven-snapshots / maven-releases'
+                // settings.xml comes from the Config File Provider plugin; the nexus-deployer
+                // credential is injected into it only for this step and masked in the logs.
+                // main publishes <version>-SNAPSHOT to maven-snapshots, a tag publishes the release
+                // version to maven-releases (which refuses to overwrite an existing version).
+                // deploy goes through the verify phase: -DskipITs is needed in addition to -DskipTests,
+                // Failsafe does not honour -DskipTests here. All tests already ran above.
+                configFileProvider([configFile(fileId: 'maven-settings-nexus', variable: 'MAVEN_SETTINGS')]) {
+                    sh '''./mvnw $MAVEN_ARGS -s "$MAVEN_SETTINGS" deploy -DskipTests -DskipITs \
+                          -Dbuild.number=$BUILD_NUMBER -Dnexus.url=http://nexus:8081'''
+                }
             }
         }
 

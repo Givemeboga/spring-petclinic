@@ -15,9 +15,9 @@ Status: `todo` · `in progress` · `review` · `done`
 | T05 | E04 | J1 | New unit tests (≥5 scenarios, ≥2 components, ≥1 error case, Mockito) | Member B | done | #2 |
 | T06 | E05 | J1 | Failsafe integration tests `*IT` with Testcontainers MySQL (≥3 scenarios, ≥1 controlled failure) | Member B | done | #2 |
 | T07 | E05 | J1 | Blocking failure demo (`demo/failing-test` branch) | Member B | done | #2 |
-| T08 | E06 | J2 | SonarQube analysis, blocking Quality Gate, JaCoCo coverage | Member C | review | |
-| T09 | E06 | J2 | Fix major Sonar issues, record before/after in `docs/evidence/` | Member C | review | |
-| T10 | E07 | J2 | Nexus `distributionManagement`, `mvn deploy` from Jenkins, `settings.xml` from Jenkins | Member A | todo | |
+| T08 | E06 | J2 | SonarQube analysis, blocking Quality Gate, JaCoCo coverage | Member C | done | #5 |
+| T09 | E06 | J2 | Fix major Sonar issues, record before/after in `docs/evidence/` | Member C | done | #6 |
+| T10 | E07 | J2 | Nexus `distributionManagement`, `mvn deploy` from Jenkins, `settings.xml` from Jenkins | Member A | review | |
 | T11 | E08 | J2 | Multi-stage `Dockerfile`, `.dockerignore`, image tagged version + SHA, push to registry | Member C | todo | |
 | T12 | E08 | J3 | `docker-compose.yml` (app + MySQL) with `.env.example` | Member C | todo | |
 | T13 | E09 | J3 | Kubernetes manifests (namespace, MySQL, app, ConfigMap, Secret template, probes, resources) | Member A | todo | |

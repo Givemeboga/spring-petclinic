@@ -27,6 +27,12 @@
     commit id, so every artifact can be traced back to its build and commit. -->
     <build.number>local</build.number>
 
+    <!-- Nexus (E07). Jenkins overrides it with the address inside the Docker network
+    (-Dnexus.url=http://nexus:8081). Credentials never live here: they come from the Maven
+    settings file injected by Jenkins (servers nexus-releases / nexus-snapshots). -->
+    <nexus.url>http://localhost:8081</nexus.url>
+    <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
+
     <!-- SonarQube analysis (E06) -->
     <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
     <sonar.projectKey>spring-petclinic</sonar.projectKey>
@@ -173,6 +179,12 @@
           <groupId>org.sonarsource.scanner.maven</groupId>
           <artifactId>sonar-maven-plugin</artifactId>
           <version>${sonar-maven-plugin.version}</version>
+        </plugin>
+        <!-- Pinned: Jenkins sets the release version from the Git tag (versions:set) -->
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>versions-maven-plugin</artifactId>
+          <version>${versions-maven-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -382,6 +394,21 @@
       <url>https://www.apache.org/licenses/LICENSE-2.0</url>
     </license>
   </licenses>
+
+  <!-- Publishing (E07): versions ending in -SNAPSHOT go to maven-snapshots, release versions
+  (set from the Git tag by Jenkins) go to maven-releases, which refuses to overwrite a version. -->
+  <distributionManagement>
+    <repository>
+      <id>nexus-releases</id>
+      <name>Nexus releases</name>
+      <url>${nexus.url}/repository/maven-releases/</url>
+    </repository>
+    <snapshotRepository>
+      <id>nexus-snapshots</id>
+      <name>Nexus snapshots</name>
+      <url>${nexus.url}/repository/maven-snapshots/</url>
+    </snapshotRepository>
+  </distributionManagement>
 
   <profiles>
     <profile>
