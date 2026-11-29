@@ -1,0 +1,70 @@
+// Exposes the design tokens as CSS custom properties.
+:root {
+  --pc-color-primary: #{$pc-primary};
+  --pc-color-primary-hover: #{$pc-primary-hover};
+  --pc-color-primary-subtle: #{$pc-primary-subtle};
+  --pc-color-accent: #{$pc-accent};
+  --pc-color-text: #{$pc-text};
+  --pc-color-text-muted: #{$pc-text-muted};
+  --pc-color-border: #{$pc-border};
+  --pc-color-border-strong: #{$pc-border-strong};
+  --pc-color-bg: #{$pc-bg-page};
+  --pc-color-surface: #{$pc-bg-surface};
+  --pc-color-surface-muted: #{$pc-bg-muted};
+  --pc-color-on-primary: #{$pc-on-primary};
+  --pc-color-success: #{$pc-success};
+  --pc-color-success-subtle: #{$pc-success-subtle};
+  --pc-color-warning: #{$pc-warning};
+  --pc-color-warning-subtle: #{$pc-warning-subtle};
+  --pc-color-danger: #{$pc-danger};
+  --pc-color-danger-subtle: #{$pc-danger-subtle};
+  --pc-color-info: #{$pc-info};
+  --pc-color-info-subtle: #{$pc-info-subtle};
+
+  --pc-font-family: #{$pc-font-family};
+  --pc-font-size-display: #{$pc-font-size-display-sm};
+  --pc-font-size-heading: #{$pc-font-size-heading};
+  --pc-font-size-subheading: #{$pc-font-size-subheading};
+  --pc-font-size-body: #{$pc-font-size-body};
+  --pc-font-size-label: #{$pc-font-size-label};
+  --pc-font-size-small: #{$pc-font-size-small};
+  --pc-font-size-caption: #{$pc-font-size-caption};
+  --pc-font-weight-regular: #{$pc-font-weight-regular};
+  --pc-font-weight-semibold: #{$pc-font-weight-semibold};
+  --pc-font-weight-bold: #{$pc-font-weight-bold};
+  --pc-line-height-display: #{$pc-line-height-display};
+  --pc-line-height-heading: #{$pc-line-height-heading};
+  --pc-line-height-body: #{$pc-line-height-body};
+  --pc-line-height-label: #{$pc-line-height-label};
+  --pc-letter-spacing-caption: #{$pc-letter-spacing-caption};
+
+  --pc-space-1: #{$pc-space-1};
+  --pc-space-2: #{$pc-space-2};
+  --pc-space-3: #{$pc-space-3};
+  --pc-space-4: #{$pc-space-4};
+  --pc-space-5: #{$pc-space-5};
+  --pc-space-6: #{$pc-space-6};
+  --pc-space-7: #{$pc-space-7};
+
+  --pc-radius-sm: #{$pc-radius-sm};
+  --pc-radius-base: #{$pc-radius-base};
+  --pc-radius-lg: #{$pc-radius-lg};
+
+  --pc-border-width: #{$pc-border-width};
+  --pc-indicator-width: #{$pc-indicator-width};
+  --pc-focus-ring-width: #{$pc-focus-ring-width};
+  --pc-focus-ring-offset: #{$pc-focus-ring-offset};
+
+  --pc-shadow-sm: #{$pc-shadow-sm};
+  --pc-shadow-md: #{$pc-shadow-md};
+
+  --pc-form-max: #{$pc-form-max};
+  --pc-control-height: #{$pc-control-height};
+  --pc-stack-label-width: #{$pc-stack-label-width};
+  --pc-icon-size-empty: #{$pc-icon-size-empty};
+  --pc-transition-fast: #{$pc-transition-fast};
+
+  @include media-breakpoint-up(sm) {
+    --pc-font-size-display: #{$pc-font-size-display};
+  }
+}

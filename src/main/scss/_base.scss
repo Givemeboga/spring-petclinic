@@ -1,0 +1,90 @@
+// Self-hosted font, base typography and global focus style.
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../fonts/atkinson-hyperlegible-next-variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-family: var(--pc-font-family);
+  font-size: var(--pc-font-size-body);
+  line-height: var(--pc-line-height-body);
+  color: var(--pc-color-text);
+  background-color: var(--pc-color-bg);
+}
+
+h1,
+.h1 {
+  font-size: var(--pc-font-size-display);
+  font-weight: var(--pc-font-weight-bold);
+  line-height: var(--pc-line-height-display);
+}
+
+h2,
+.h2 {
+  font-size: var(--pc-font-size-heading);
+  line-height: var(--pc-line-height-heading);
+}
+
+h3,
+.h3 {
+  font-size: var(--pc-font-size-subheading);
+  line-height: var(--pc-line-height-heading);
+}
+
+// Dates, phone numbers and page numbers line up in columns.
+.tabular,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
+// One visible focus indicator for every interactive element.
+:focus-visible,
+.btn:focus-visible,
+.nav-link:focus-visible,
+.navbar-brand:focus-visible,
+.navbar-toggler:focus-visible,
+.page-link:focus-visible,
+.btn-close:focus-visible {
+  outline: var(--pc-focus-ring-width) solid var(--pc-color-primary);
+  outline-offset: var(--pc-focus-ring-offset);
+  box-shadow: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: var(--pc-space-2);
+  left: var(--pc-space-2);
+  z-index: $zindex-fixed + 1;
+  padding: var(--pc-space-2) var(--pc-space-4);
+  font-weight: var(--pc-font-weight-semibold);
+  color: var(--pc-color-on-primary);
+  background-color: var(--pc-color-primary);
+  border-radius: var(--pc-radius-base);
+  transform: translateY(-200%);
+
+  &:focus {
+    color: var(--pc-color-on-primary);
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  .btn,
+  .nav-link,
+  .form-control,
+  .form-select,
+  .page-link {
+    transition:
+      color var(--pc-transition-fast),
+      background-color var(--pc-transition-fast),
+      border-color var(--pc-transition-fast);
+  }
+}

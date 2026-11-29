@@ -82,7 +82,7 @@ class CrashControllerIntegrationTests {
 			.isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
 			.expectBody(String.class)
 			.value(body -> {
-				assertThat(body).containsSubsequence("<body>", "<h2>", "Something happened...", "</h2>", "<p>",
+				assertThat(body).containsSubsequence("<body>", "<h1", "Something happened...", "</h1>", "<p>",
 						"Expected:", "controller", "used", "to", "showcase", "what", "happens", "when", "an",
 						"exception", "is", "thrown", "</p>", "</body>");
 				assertThat(body).doesNotContain("Whitelabel Error Page",

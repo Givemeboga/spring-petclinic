@@ -1,59 +1,76 @@
 <!DOCTYPE html>
 
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'owners')}">
+<html lang="en" xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::content},'owners')}">
 
 <body>
+  <th:block th:fragment="content">
 
-  <h2>
-    <th:block th:if="${visit['new']}" th:text="#{new}">New </th:block>
-    Visit
-  </h2>
-
-  <b th:text="#{pet}">Pet</b>
-  <table class="table table-striped">
-    <thead>
-      <tr>
-        <th th:text="#{name}">Name</th>
-        <th th:text="#{birthDate}">Birth Date</th>
-        <th th:text="#{type}">Type</th>
-        <th th:text="#{owner}">Owner</th>
-      </tr>
-    </thead>
-    <tr>
-      <td th:text="${pet.name}"></td>
-      <td th:text="${#temporals.format(pet.birthDate, 'yyyy-MM-dd')}"></td>
-      <td th:text="${pet.type}"></td>
-      <td th:text="${owner?.firstName + ' ' + owner?.lastName}"></td>
-    </tr>
-  </table>
-
-  <form th:object="${visit}" class="form-horizontal" method="post">
-    <div class="form-group has-feedback">
-      <input th:replace="~{fragments/inputField :: input ('Date', 'date', 'date')}" />
-      <input th:replace="~{fragments/inputField :: input ('Description', 'description', 'text')}" />
-    </div>
-
-    <div class="form-group">
-      <div class="col-sm-offset-2 col-sm-10">
-        <input type="hidden" name="petId" th:value="${pet.id}" />
-        <button class="btn btn-primary" type="submit" th:text="#{addVisit}">Add Visit</button>
+    <div class="page-header">
+      <div>
+        <h1 th:text="#{newVisit}">New visit</h1>
+        <p class="page-header__lead">
+          <span th:text="#{owner}">Owner</span>
+          <a th:href="@{/owners/{id}(id=${owner.id})}" th:text="${owner?.firstName + ' ' + owner?.lastName}">Owner name</a>
+        </p>
       </div>
     </div>
-  </form>
 
-  <br />
-  <b th:text="#{previousVisits}">Previous Visits</b>
-  <table class="table table-striped">
-    <tr>
-      <th th:text="#{date}">Date</th>
-      <th th:text="#{description}">Description</th>
-    </tr>
-    <tr th:if="${!visit['new']}" th:each="visit : ${pet.visits}">
-      <td th:text="${#temporals.format(visit.date, 'yyyy-MM-dd')}"></td>
-      <td th:text=" ${visit.description}"></td>
-    </tr>
-  </table>
+    <div class="visit-layout">
+      <form th:object="${visit}" class="app-card app-form" method="post">
+        <p class="form-legend" th:text="#{requiredLegend}">Fields marked * are required</p>
 
+        <input th:replace="~{fragments/inputField :: input (#{date}, 'date', 'date', false)}" />
+        <input th:replace="~{fragments/inputField :: input (#{description}, 'description', 'text', true)}" />
+
+        <div class="form-actions">
+          <input type="hidden" name="petId" th:value="${pet.id}" />
+          <a class="btn btn-secondary" th:href="@{/owners/{id}(id=${owner.id})}" th:text="#{cancel}">Cancel</a>
+          <button class="btn btn-primary" type="submit">
+            <span class="bi bi-calendar-plus" aria-hidden="true"></span>
+            <span th:text="#{addVisit}">Add Visit</span>
+          </button>
+        </div>
+      </form>
+
+      <section class="app-card" aria-labelledby="pet-title">
+        <h2 id="pet-title" class="section-title" th:text="${pet.name}">Pet name</h2>
+        <dl class="detail-list detail-list--inline">
+          <div>
+            <dt th:text="#{type}">Type</dt>
+            <dd th:text="${pet.type}">cat</dd>
+          </div>
+          <div>
+            <dt th:text="#{birthDate}">Birth Date</dt>
+            <dd>
+              <time class="tabular" th:datetime="${pet.birthDate}"
+                th:text="${#temporals.format(pet.birthDate, 'yyyy-MM-dd')}">2020-01-01</time>
+            </dd>
+          </div>
+        </dl>
+
+        <h3 class="section-subtitle" th:text="#{previousVisits}">Previous Visits</h3>
+        <table th:unless="${#lists.isEmpty(pet.visits)}" class="table app-table">
+          <thead>
+            <tr>
+              <th scope="col" th:text="#{date}">Date</th>
+              <th scope="col" th:text="#{description}">Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="pastVisit : ${pet.visits}">
+              <td class="app-table__date">
+                <time class="tabular" th:datetime="${pastVisit.date}"
+                  th:text="${#temporals.format(pastVisit.date, 'yyyy-MM-dd')}">2020-01-01</time>
+              </td>
+              <td th:text="${pastVisit.description}">Description</td>
+            </tr>
+          </tbody>
+        </table>
+        <p th:if="${#lists.isEmpty(pet.visits)}" class="pet-card__empty" th:text="#{noVisits}">No visits yet.</p>
+      </section>
+    </div>
+
+  </th:block>
 </body>
 
 </html>

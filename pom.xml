@@ -47,7 +47,7 @@
 
     <!-- Web dependencies -->
     <webjars-bootstrap.version>5.3.9</webjars-bootstrap.version>
-    <webjars-font-awesome.version>4.7.0</webjars-font-awesome.version>
+    <webjars-bootstrap-icons.version>1.13.1</webjars-bootstrap-icons.version>
 
     <!-- Checkstyle needs to stay on v12 since v13 sets minimal jdk to 21 - https://checkstyle.org/releasenotes.html#Release_13.0.0 -->
     <checkstyle.version>12.3.1</checkstyle.version>
@@ -135,8 +135,8 @@
     </dependency>
     <dependency>
       <groupId>org.webjars.npm</groupId>
-      <artifactId>font-awesome</artifactId>
-      <version>${webjars-font-awesome.version}</version>
+      <artifactId>bootstrap-icons</artifactId>
+      <version>${webjars-bootstrap-icons.version}</version>
       <scope>runtime</scope>
     </dependency>
 
