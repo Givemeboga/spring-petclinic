@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -94,9 +95,10 @@ class WelcomeControllerTests {
 			.getModel()
 			.get("now");
 
-		LocalDateTime clinicNow = LocalDateTime.now(ZoneId.of("Africa/Tunis"));
+		ZoneId clinicZone = ZoneId.of("Africa/Tunis");
 		assertThat(now).isInstanceOf(LocalDateTime.class);
-		assertThat(Duration.between((LocalDateTime) now, clinicNow).abs()).isLessThan(Duration.ofMinutes(1));
+		ZonedDateTime shown = ((LocalDateTime) now).atZone(clinicZone);
+		assertThat(Duration.between(shown, ZonedDateTime.now(clinicZone)).abs()).isLessThan(Duration.ofMinutes(1));
 	}
 
 	@Test
