@@ -14,8 +14,7 @@
  *     so nothing is packaged, published or deployed after a failed check.
  *   - Publishing, pushing and deploying only happen on 'main' or on a tag.
  *   - Stages planned for later milestones are already in place (to keep the order visible in
- *     the stage view) and are switched on milestone by milestone:
- *     J3 (deploy, smoke tests), J4 (Dependency-Check, Trivy).
+ *     the stage view) and are switched on milestone by milestone: J4 (Dependency-Check, Trivy).
  */
 pipeline {
     agent any
@@ -219,25 +218,45 @@ pipeline {
 
         stage('Deploy to Minikube') {
             when {
-                allOf {
-                    expression { false } // enabled in J3
-                    anyOf { branch 'main'; buildingTag() }
-                }
+                anyOf { branch 'main'; buildingTag() }
+            }
+            environment {
+                // Kubeconfig of the jenkins-deployer service account (namespace petclinic only),
+                // written by infra/minikube/setup.sh to a read-only volume
+                KUBECONFIG = '/run/secrets/k8s/kubeconfig'
+                CHANGE_CAUSE = "Jenkins ${env.JOB_NAME} #${env.BUILD_NUMBER} - ${env.APP_VERSION}"
             }
             steps {
-                echo 'kubectl apply and wait for the rollout'
+                // scripts/deploy.sh creates the petclinic-db and nexus-registry Secrets from these
+                // credentials (values masked, never on a command line), deploys MySQL then the
+                // application with the image just pushed, and waits for the rollout. A failed rollout
+                // restores the previous version and fails the build.
+                withCredentials([
+                        usernamePassword(credentialsId: 'petclinic-db', usernameVariable: 'DB_USER', passwordVariable: 'DB_PASSWORD'),
+                        string(credentialsId: 'petclinic-db-root', variable: 'DB_ROOT_PASSWORD'),
+                        usernamePassword(credentialsId: 'nexus-puller', usernameVariable: 'PULL_USER', passwordVariable: 'PULL_PASSWORD')]) {
+                    sh 'bash scripts/deploy.sh'
+                }
             }
         }
 
         stage('Smoke tests') {
             when {
-                allOf {
-                    expression { false } // enabled in J3
-                    anyOf { branch 'main'; buildingTag() }
-                }
+                anyOf { branch 'main'; buildingTag() }
+            }
+            environment {
+                KUBECONFIG = '/run/secrets/k8s/kubeconfig'
             }
             steps {
-                echo 'scripts/smoke-test.sh'
+                // Health, readiness (database), two business pages with seeded data, and the git commit
+                // reported by /actuator/info, against the NodePort of the Minikube node on the CI network.
+                sh 'bash scripts/smoke-test.sh http://petclinic:30080 "$GIT_SHORT_SHA"'
+            }
+            post {
+                failure {
+                    // The new version is deployed but does not work: go back to the previous one
+                    sh 'bash scripts/rollback.sh || echo "No previous version to restore"'
+                }
             }
         }
     }

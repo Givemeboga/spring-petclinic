@@ -53,3 +53,6 @@ jmeter.log
 
 ### Local CI toolchain secrets (template: infra/.env.example) ###
 infra/.env
+
+### docker-compose secrets (template: .env.example) ###
+/.env

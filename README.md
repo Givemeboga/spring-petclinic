@@ -103,17 +103,16 @@ docker run -e POSTGRES_USER=petclinic -e POSTGRES_PASSWORD=petclinic -e POSTGRES
 Further documentation is provided for [MySQL](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/resources/db/mysql/petclinic_db_setup_mysql.txt)
 and [PostgreSQL](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/resources/db/postgres/petclinic_db_setup_postgres.txt).
 
-Instead of vanilla `docker` you can also use the provided `docker-compose.yml` file to start the database containers. Each one has a service named after the Spring profile:
+In this fork, `docker-compose.yml` runs the **application and MySQL** together, with the image published by
+the pipeline and the configuration taken from a git-ignored `.env` file (template: `.env.example`):
 
 ```bash
-docker compose up mysql
+cp .env.example .env    # then set the passwords
+docker compose up -d
 ```
 
-or
-
-```bash
-docker compose up postgres
-```
+See [docs/COMPOSE.md](docs/COMPOSE.md). The PostgreSQL service of the upstream file was removed: this
+project targets MySQL only.
 
 ## Test Applications
 

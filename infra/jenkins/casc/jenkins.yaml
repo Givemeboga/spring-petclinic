@@ -99,6 +99,25 @@ credentials:
               username: "jenkins-deployer"
               password: "${NEXUS_DEPLOY_PASSWORD}"
               description: "Nexus deploy user"
+          # Deploy to Minikube: read-only registry account, used for the imagePullSecret
+          - usernamePassword:
+              scope: GLOBAL
+              id: "nexus-puller"
+              username: "k8s-puller"
+              password: "${NEXUS_PULL_PASSWORD}"
+              description: "Nexus read-only user (image pulls)"
+          # Deploy to Minikube: values of the petclinic-db Kubernetes Secret
+          - usernamePassword:
+              scope: GLOBAL
+              id: "petclinic-db"
+              username: "petclinic"
+              password: "${PETCLINIC_DB_PASSWORD}"
+              description: "MySQL application user (Kubernetes)"
+          - string:
+              scope: GLOBAL
+              id: "petclinic-db-root"
+              secret: "${PETCLINIC_DB_ROOT_PASSWORD}"
+              description: "MySQL root password (Kubernetes)"
 
 jobs:
   - file: /usr/share/jenkins/ref/casc/jobs/spring-petclinic.groovy
