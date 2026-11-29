@@ -3,13 +3,13 @@
 <html lang="en" xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::content},'home')}">
 
 <body>
-  <th:block th:fragment="content" th:with="hour=${#temporals.hour(#temporals.createNow())}">
+  <th:block th:fragment="content" th:with="hour=${now.hour}">
 
     <section class="hero" aria-labelledby="welcome-title">
       <div>
         <p class="eyebrow">
-          <time th:datetime="${#temporals.createToday()}"
-            th:text="${#temporals.format(#temporals.createToday(), 'EEEE d MMMM')}">Monday 1 January</time>
+          <time th:datetime="${#temporals.format(now, 'yyyy-MM-dd')}"
+            th:text="${#temporals.format(now, 'EEEE d MMMM')}">Monday 1 January</time>
         </p>
         <h1 id="welcome-title"
           th:text="${hour < 12} ? #{greeting.morning} : (${hour < 18} ? #{greeting.afternoon} : #{greeting.evening})">
@@ -45,7 +45,7 @@
       </li>
       <li class="glance__item">
         <span class="icon-chip tone-butter" aria-hidden="true">
-          <svg class="pc-icon" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
+          <svg class="pc-icon" aria-hidden="true" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
         </span>
         <span>
           <span class="glance__value display-number" th:text="${petCount}">13</span>

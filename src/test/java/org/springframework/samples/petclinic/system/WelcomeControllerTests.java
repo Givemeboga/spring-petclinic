@@ -15,7 +15,10 @@
  */
 package org.springframework.samples.petclinic.system;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,7 @@ import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.BDDMockito.given;
@@ -79,6 +83,20 @@ class WelcomeControllerTests {
 			.andExpect(model().attribute("petsByType", hasSize(2)))
 			.andExpect(model().attribute("recentVisits", hasSize(1)))
 			.andExpect(content().string(containsString("Samantha")));
+	}
+
+	@Test
+	void welcomeUsesClinicTimeZone() throws Exception {
+		Object now = mockMvc.perform(get("/"))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getModelAndView()
+			.getModel()
+			.get("now");
+
+		LocalDateTime clinicNow = LocalDateTime.now(ZoneId.of("Africa/Tunis"));
+		assertThat(now).isInstanceOf(LocalDateTime.class);
+		assertThat(Duration.between((LocalDateTime) now, clinicNow).abs()).isLessThan(Duration.ofMinutes(1));
 	}
 
 	@Test

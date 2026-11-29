@@ -15,6 +15,10 @@
  */
 package org.springframework.samples.petclinic.system;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.samples.petclinic.owner.OwnerRepository;
 import org.springframework.samples.petclinic.vet.VetRepository;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 /**
  * Home page: a read-only overview of the clinic (counts, pets per type, latest visits).
+ * The greeting and the date follow the clinic's time zone, not the server clock.
  */
 @Controller
 class WelcomeController {
@@ -34,13 +39,18 @@ class WelcomeController {
 
 	private final VetRepository vets;
 
-	WelcomeController(OwnerRepository owners, VetRepository vets) {
+	private final ZoneId clinicZone;
+
+	WelcomeController(OwnerRepository owners, VetRepository vets,
+			@Value("${petclinic.time-zone:Africa/Tunis}") ZoneId clinicZone) {
 		this.owners = owners;
 		this.vets = vets;
+		this.clinicZone = clinicZone;
 	}
 
 	@GetMapping("/")
 	public String welcome(Model model) {
+		model.addAttribute("now", LocalDateTime.now(this.clinicZone));
 		model.addAttribute("ownerCount", this.owners.count());
 		model.addAttribute("petCount", this.owners.countPets());
 		model.addAttribute("visitCount", this.owners.countVisits());
