@@ -16,6 +16,7 @@
 package org.springframework.samples.petclinic.owner;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -32,7 +33,7 @@ public class VisitForm {
 	 * Defaults to tomorrow, like {@link Visit}: a visit is always booked in the future.
 	 */
 	@DateTimeFormat(pattern = "yyyy-MM-dd")
-	private LocalDate date = LocalDate.now().plusDays(1);
+	private LocalDate date = LocalDate.now(ZoneId.systemDefault()).plusDays(1);
 
 	@NotBlank
 	@Size(max = 255)

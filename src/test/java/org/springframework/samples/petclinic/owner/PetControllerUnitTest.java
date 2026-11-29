@@ -106,8 +106,10 @@ class PetControllerUnitTest {
 		given(this.owners.saveAndFlush(this.owner))
 			.willThrow(new DataIntegrityViolationException("Column 'type_id' cannot be null"));
 
-		assertThatThrownBy(() -> this.controller.processCreationForm(OWNER_ID, form, bindingResult(form),
-				new RedirectAttributesModelMap()))
+		BindingResult result = bindingResult(form);
+		RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+
+		assertThatThrownBy(() -> this.controller.processCreationForm(OWNER_ID, form, result, redirect))
 			.isInstanceOf(DataIntegrityViolationException.class);
 	}
 

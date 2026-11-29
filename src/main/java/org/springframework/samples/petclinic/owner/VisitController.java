@@ -16,6 +16,7 @@
 package org.springframework.samples.petclinic.owner;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 
 import org.springframework.stereotype.Controller;
@@ -77,7 +78,7 @@ class VisitController {
 
 	@ModelAttribute("minVisitDate")
 	public LocalDate minVisitDate() {
-		return LocalDate.now().plusDays(1);
+		return LocalDate.now(ZoneId.systemDefault()).plusDays(1);
 	}
 
 	@GetMapping("/owners/{ownerId}/pets/{petId}/visits/new")
@@ -89,7 +90,7 @@ class VisitController {
 	public String processNewVisitForm(@PathVariable("ownerId") int ownerId, @PathVariable("petId") int petId,
 			@Valid @ModelAttribute("visit") VisitForm form, BindingResult result,
 			RedirectAttributes redirectAttributes) {
-		if (form.getDate() != null && !form.getDate().isAfter(LocalDate.now())) {
+		if (form.getDate() != null && !form.getDate().isAfter(LocalDate.now(ZoneId.systemDefault()))) {
 			result.rejectValue("date", "typeMismatch.visitDate");
 		}
 

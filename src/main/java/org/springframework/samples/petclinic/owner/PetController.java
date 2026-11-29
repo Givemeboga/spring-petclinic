@@ -16,6 +16,7 @@
 package org.springframework.samples.petclinic.owner;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Objects;
 
@@ -178,7 +179,7 @@ class PetController {
 	}
 
 	private static void rejectBirthDateInTheFuture(PetForm form, BindingResult result) {
-		if (form.getBirthDate() != null && form.getBirthDate().isAfter(LocalDate.now())) {
+		if (form.getBirthDate() != null && form.getBirthDate().isAfter(LocalDate.now(ZoneId.systemDefault()))) {
 			result.rejectValue(FIELD_BIRTH_DATE, ERROR_BIRTH_DATE_IN_FUTURE);
 		}
 	}
