@@ -1,21 +1,56 @@
+# Spring PetClinic with MySQL, configured through environment variables (requirement E08).
+#
+#   Copy-Item .env.example .env        # then set the passwords
+#   docker login localhost:8082        # read-only Nexus user, see docs/COMPOSE.md
+#   docker compose up -d
+#
+# The application image is the one built and published by the pipeline (Nexus docker-hosted
+# registry). Nothing in this file is secret: passwords come from .env, which is git-ignored.
+
+name: petclinic
+
 services:
   mysql:
     image: mysql:26.10
-    ports:
-      - "3306:3306"
+    restart: unless-stopped
     environment:
-      - MYSQL_ROOT_PASSWORD=
-      - MYSQL_ALLOW_EMPTY_PASSWORD=true
-      - MYSQL_USER=petclinic
-      - MYSQL_PASSWORD=petclinic
-      - MYSQL_DATABASE=petclinic
+      MYSQL_DATABASE: petclinic
+      MYSQL_USER: ${MYSQL_USER:-petclinic}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
     volumes:
-      - "./conf.d:/etc/mysql/conf.d:ro"
-  postgres:
-    image: postgres:19.0
-    ports:
-      - "5432:5432"
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    # No published port: only the application talks to the database, on the internal network.
+
+  app:
+    image: ${APP_IMAGE:-localhost:8082/spring-petclinic:4.0.0}
+    restart: unless-stopped
     environment:
-      - POSTGRES_PASSWORD=petclinic
-      - POSTGRES_USER=petclinic
-      - POSTGRES_DB=petclinic
+      # Externalized configuration: the same image runs everywhere, only these values change.
+      SPRING_PROFILES_ACTIVE: mysql
+      MYSQL_URL: jdbc:mysql://mysql:3306/petclinic
+      MYSQL_USER: ${MYSQL_USER:-petclinic}
+      MYSQL_PASS: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # Hardening: read-only root filesystem (Spring Boot only writes to /tmp), no extra privileges
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # The image healthcheck (/actuator/health) gives the container health status.
+
+volumes:
+  mysql-data:
