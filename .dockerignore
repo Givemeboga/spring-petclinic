@@ -1,0 +1,5 @@
+# The image is built from the jar only: send nothing else to the Docker daemon.
+# (Smaller and faster build context, and no source code, secrets, Git history or local
+# configuration can end up in the image by accident.)
+*
+!target/spring-petclinic-*.jar
