@@ -10119,6 +10119,11 @@ time {
 .form-select {
   min-height: var(--pc-control-height); }
 
+.form-control[type="date"]:focus-within {
+  border-color: var(--pc-color-primary);
+  outline: var(--pc-focus-ring-width) solid var(--pc-color-primary);
+  outline-offset: var(--pc-focus-ring-offset); }
+
 .form-error {
   display: flex;
   gap: var(--pc-space-2);
