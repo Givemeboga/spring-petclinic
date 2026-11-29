@@ -200,3 +200,11 @@ volumes:
 networks:
   ci:
     name: petclinic-ci
+    # Fixed address plan: the toolchain containers get addresses from 172.28.0.0/24, and the
+    # Minikube node (infra/minikube/setup.sh) uses the reserved address 172.28.1.10 outside that
+    # range, so they can never collide.
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+          ip_range: 172.28.0.0/24
+          gateway: 172.28.0.1

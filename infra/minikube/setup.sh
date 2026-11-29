@@ -5,7 +5,8 @@
 #   bash infra/minikube/setup.sh
 #
 #   1. starts the "petclinic" Minikube profile if it is not running:
-#      - Docker driver, attached to the petclinic-ci Docker network, so Jenkins reaches the API
+#      - Docker driver, attached to the petclinic-ci Docker network with the fixed address
+#        172.28.1.10 (outside the toolchain range), so Jenkins reaches the API
 #        server as https://petclinic:8443 and the node reaches the Nexus registry
 #      - the Nexus registry host.docker.internal:8082 declared as an insecure (plain HTTP) registry
 #      - --keep-context: your current kubectl context is not changed
@@ -19,15 +20,18 @@ PROFILE=petclinic
 NAMESPACE=petclinic
 VOLUME=petclinic-ci_k8s-secrets
 HELPER_IMAGE=curlimages/curl:8.23.0
+# Reserved address on the petclinic-ci network, outside the range used by the toolchain containers
+NODE_IP=172.28.1.10
 
 cd "$(dirname "$0")/../.."
-k() { kubectl --context "$PROFILE" "$@"; }
+# "minikube kubectl" always matches the cluster version and does not depend on the kubectl in PATH
+k() { minikube -p "$PROFILE" kubectl -- --context "$PROFILE" "$@"; }
 
 if minikube -p "$PROFILE" status --format '{{.APIServer}}' 2>/dev/null | grep -q Running; then
   echo "==> Minikube profile $PROFILE already running"
 else
   echo "==> Starting Minikube profile $PROFILE"
-  minikube start -p "$PROFILE" --driver=docker --network=petclinic-ci \
+  minikube start -p "$PROFILE" --driver=docker --network=petclinic-ci --static-ip="$NODE_IP" \
     --cpus=4 --memory=6g --kubernetes-version=v1.37.0 \
     --insecure-registry=host.docker.internal:8082 \
     --apiserver-names="$PROFILE" --keep-context=true

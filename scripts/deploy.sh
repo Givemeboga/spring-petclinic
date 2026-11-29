@@ -10,6 +10,7 @@
 # Optional:
 #   CHANGE_CAUSE      text shown in "kubectl rollout history" (default: the image)
 #   NAMESPACE         default petclinic
+#   ROLLOUT_TIMEOUT   how long to wait for a rollout (default 300s)
 #   KUBECONFIG        kubeconfig of the jenkins-deployer service account
 #
 # Secrets are written to temporary files (mode 600, deleted on exit), never passed on a command
@@ -17,6 +18,7 @@
 set -euo pipefail
 
 NAMESPACE="${NAMESPACE:-petclinic}"
+ROLLOUT_TIMEOUT="${ROLLOUT_TIMEOUT:-300s}"
 : "${IMAGE:?IMAGE is required}" "${REGISTRY:?REGISTRY is required}"
 : "${DB_USER:?}" "${DB_PASSWORD:?}" "${DB_ROOT_PASSWORD:?}" "${PULL_USER:?}" "${PULL_PASSWORD:?}"
 # Keep only safe characters: the value is inserted into the manifest with sed
@@ -40,19 +42,19 @@ k create secret generic nexus-registry --type=kubernetes.io/dockerconfigjson \
 
 echo "==> Database"
 k apply -f k8s/mysql/
-k rollout status deployment/mysql --timeout=300s
+k rollout status deployment/mysql --timeout="$ROLLOUT_TIMEOUT"
 
 echo "==> Application: $IMAGE"
 k apply -f k8s/app/configmap.yaml -f k8s/app/service.yaml
 sed -e "s|__IMAGE__|$IMAGE|" -e "s|__CHANGE_CAUSE__|$CHANGE_CAUSE|" k8s/app/deployment.yaml | k apply -f -
 
-if ! k rollout status deployment/petclinic --timeout=300s; then
+if ! k rollout status deployment/petclinic --timeout="$ROLLOUT_TIMEOUT"; then
   echo "!! Rollout of $IMAGE failed. Diagnostics:"
   k get pods -l app.kubernetes.io/name=petclinic -o wide || true
-  k describe deployment petclinic | tail -25 || true
-  k logs deployment/petclinic --tail=40 || true
+  # Warning events show the reason (image pull error, failing probe, crash loop...)
+  k get events --field-selector type=Warning --sort-by=.lastTimestamp | tail -10 || true
   echo "!! Restoring the previous version"
-  scripts/rollback.sh || echo "!! No previous version to restore (first deployment)"
+  bash scripts/rollback.sh || echo "!! No previous version to restore (first deployment)"
   exit 1
 fi
 
