@@ -1,0 +1,264 @@
+// Shared components: one style per element, used on every page.
+
+// Buttons
+.btn {
+  display: inline-flex;
+  gap: var(--pc-space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--pc-control-height);
+}
+
+.btn-primary {
+  --bs-btn-color: var(--pc-color-on-primary);
+  --bs-btn-bg: var(--pc-color-primary);
+  --bs-btn-border-color: var(--pc-color-primary);
+  --bs-btn-hover-color: var(--pc-color-on-primary);
+  --bs-btn-hover-bg: var(--pc-color-primary-hover);
+  --bs-btn-hover-border-color: var(--pc-color-primary-hover);
+  --bs-btn-active-color: var(--pc-color-on-primary);
+  --bs-btn-active-bg: var(--pc-color-primary-hover);
+  --bs-btn-active-border-color: var(--pc-color-primary-hover);
+}
+
+.btn-secondary {
+  --bs-btn-color: var(--pc-color-text);
+  --bs-btn-bg: var(--pc-color-surface);
+  --bs-btn-border-color: var(--pc-color-border-strong);
+  --bs-btn-hover-color: var(--pc-color-text);
+  --bs-btn-hover-bg: var(--pc-color-surface-muted);
+  --bs-btn-hover-border-color: var(--pc-color-text-muted);
+  --bs-btn-active-color: var(--pc-color-text);
+  --bs-btn-active-bg: var(--pc-color-surface-muted);
+  --bs-btn-active-border-color: var(--pc-color-text-muted);
+}
+
+.btn-danger {
+  --bs-btn-color: var(--pc-color-on-primary);
+  --bs-btn-bg: var(--pc-color-danger);
+  --bs-btn-border-color: var(--pc-color-danger);
+}
+
+.btn-link {
+  --bs-btn-color: var(--pc-color-primary);
+  --bs-btn-hover-color: var(--pc-color-primary-hover);
+
+  padding-inline: var(--pc-space-2);
+}
+
+// Forms
+.app-form {
+  max-width: var(--pc-form-max);
+}
+
+.form-legend {
+  margin-bottom: var(--pc-space-4);
+  font-size: var(--pc-font-size-small);
+  color: var(--pc-color-text-muted);
+}
+
+.form-field {
+  margin-bottom: var(--pc-space-4);
+}
+
+.form-label {
+  line-height: var(--pc-line-height-label);
+}
+
+.form-label--required::after {
+  margin-left: var(--pc-space-1);
+  color: var(--pc-color-accent);
+  content: "*";
+}
+
+.form-control,
+.form-select {
+  min-height: var(--pc-control-height);
+}
+
+.form-error {
+  display: flex;
+  gap: var(--pc-space-2);
+  align-items: baseline;
+  margin-top: var(--pc-space-2);
+  font-size: var(--pc-font-size-small);
+  color: var(--pc-color-danger);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pc-space-2);
+  justify-content: flex-end;
+  padding-top: var(--pc-space-4);
+  margin-top: var(--pc-space-5);
+  border-top: var(--pc-border-width) solid var(--pc-color-border);
+}
+
+// Search: label above, field and button on one line.
+.search-form {
+  max-width: var(--pc-form-max);
+  margin-bottom: var(--pc-space-6);
+}
+
+.search-form__row {
+  display: flex;
+  gap: var(--pc-space-2);
+
+  .form-control {
+    flex: 1 1 auto;
+  }
+
+  .btn {
+    flex: 0 0 auto;
+  }
+}
+
+// Cards
+.app-card {
+  padding: var(--pc-space-5);
+  background-color: var(--pc-color-surface);
+  border: var(--pc-border-width) solid var(--pc-color-border);
+  border-radius: var(--pc-radius-lg);
+  box-shadow: var(--pc-shadow-sm);
+}
+
+// Tables
+.table-wrap {
+  overflow: hidden;
+  background-color: var(--pc-color-surface);
+  border: var(--pc-border-width) solid var(--pc-color-border);
+  border-radius: var(--pc-radius-lg);
+  box-shadow: var(--pc-shadow-sm);
+}
+
+.app-table {
+  margin-bottom: 0;
+
+  thead th {
+    font-size: var(--pc-font-size-caption);
+    letter-spacing: var(--pc-letter-spacing-caption);
+    color: var(--pc-color-text-muted);
+    white-space: nowrap;
+    background-color: var(--pc-color-surface-muted);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom-width: 0;
+  }
+
+  a {
+    font-weight: var(--pc-font-weight-semibold);
+  }
+}
+
+.app-table__muted {
+  color: var(--pc-color-text-muted);
+}
+
+// Below 576 px each row becomes a block of "label: value" lines.
+@include media-breakpoint-down(sm) {
+  .app-table--stack {
+    thead {
+      @include visually-hidden;
+    }
+
+    tr {
+      display: block;
+      padding-block: var(--pc-space-3);
+      border-bottom: var(--pc-border-width) solid var(--pc-color-border);
+    }
+
+    tbody tr:last-child {
+      border-bottom-width: 0;
+    }
+
+    td {
+      display: grid;
+      grid-template-columns: var(--pc-stack-label-width) 1fr;
+      gap: var(--pc-space-3);
+      padding-block: var(--pc-space-1);
+      border-bottom-width: 0;
+    }
+
+    td::before {
+      font-size: var(--pc-font-size-caption);
+      font-weight: var(--pc-font-weight-semibold);
+      color: var(--pc-color-text-muted);
+      content: attr(data-label);
+    }
+  }
+}
+
+// Badges
+.app-badge {
+  display: inline-block;
+  padding: var(--pc-space-1) var(--pc-space-2);
+  font-size: var(--pc-font-size-caption);
+  font-weight: var(--pc-font-weight-semibold);
+  line-height: var(--pc-line-height-label);
+  color: var(--pc-color-text);
+  background-color: var(--pc-color-surface-muted);
+  border-radius: var(--pc-radius-sm);
+}
+
+// Empty states
+.empty-state {
+  padding: var(--pc-space-6) var(--pc-space-5);
+  text-align: center;
+  background-color: var(--pc-color-surface);
+  border: var(--pc-border-width) dashed var(--pc-color-border-strong);
+  border-radius: var(--pc-radius-lg);
+
+  p {
+    color: var(--pc-color-text-muted);
+  }
+}
+
+.empty-state__icon {
+  display: block;
+  margin-bottom: var(--pc-space-3);
+  font-size: var(--pc-icon-size-empty);
+  color: var(--pc-color-text-muted);
+}
+
+.empty-state__title {
+  font-size: var(--pc-font-size-subheading);
+}
+
+// Flash messages
+.app-alert {
+  display: flex;
+  gap: var(--pc-space-3);
+  align-items: baseline;
+  margin-bottom: var(--pc-space-5);
+  border-width: 0;
+  border-left: var(--pc-indicator-width) solid currentcolor;
+}
+
+// Pagination
+.app-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pc-space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--pc-space-4);
+
+  .pagination {
+    margin-bottom: 0;
+  }
+
+  .page-link {
+    display: flex;
+    gap: var(--pc-space-1);
+    align-items: center;
+    min-height: var(--pc-control-height);
+  }
+}
+
+.app-pagination__status {
+  margin: 0;
+  font-size: var(--pc-font-size-small);
+  color: var(--pc-color-text-muted);
+}
