@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check: accepted exceptions (requirement E11).
+
+  Exception procedure (docs/SECURITY.md):
+  - an entry is added only after the finding was analysed and cannot be fixed now (no fixed
+    version, false positive, code path not used);
+  - every entry has: the reason (notes), the owner, and an expiry date ("until" attribute):
+    Dependency-Check ignores an expired suppression, so the finding fails the build again;
+  - the entry is added in a pull request, reviewed and approved by another team member.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+
+  <suppress until="2027-06-30Z">
+    <notes><![CDATA[
+    CVE-2022-31691 (CVSS 9.8) on spring-boot-devtools - FALSE POSITIVE.
+    Reason: the CVE concerns "Spring Tools 4 for Eclipse" and the VS Code extensions (Spring Boot
+    Tools, Concourse CI Pipeline Editor, ...) that use SnakeYAML. Dependency-Check matched it only
+    because the CPE guessed for spring-boot-devtools includes "spring_tools". In addition,
+    spring-boot-devtools is an optional development dependency that Spring Boot excludes from the
+    packaged application: it is not in the jar nor in the Docker image (verified, and Trivy finds
+    no HIGH/CRITICAL vulnerability in the image).
+    Owner: Givemeboga (repository owner). Review: pull request "OWASP Dependency-Check and Trivy".
+    Expiry: 2027-06-30 (end of the project), then re-evaluate.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-devtools@.*$</packageUrl>
+    <cve>CVE-2022-31691</cve>
+  </suppress>
+
+</suppressions>

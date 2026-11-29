@@ -1,21 +1,37 @@
 <!DOCTYPE html>
 
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'error')}">
+<html lang="en" xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::content},'error')}">
 
 <body>
-  <img src="../static/resources/images/pets.png" th:src="@{/resources/images/pets.png}" />
-  <!-- Title: Something happened -->
-  <h2 th:text="#{somethingHappened}">Something happened...</h2>
+  <th:block th:fragment="content">
 
-  <!-- Status-specific error message -->
-  <p th:switch="${status}">
-    <span th:case="404" th:text="#{error.404}">The requested page was not found.</span>
-    <span th:case="500" th:text="#{error.500}">An internal server error occurred.</span>
-    <span th:case="*" th:text="#{error.general}">An unexpected error occurred.</span>
-  </p>
+    <section class="app-card error-panel" aria-labelledby="error-title">
+      <img class="error-panel__art" th:src="@{/resources/images/illustrations/yarn.svg}" alt="" width="176"
+        height="117">
+      <h1 id="error-title" th:text="#{somethingHappened}">Something happened...</h1>
+      <p class="mb-1" th:text="#{error.lead}">We got a little tangled up on our side.</p>
 
-  <!-- Exception message (for developers) -->
-  <p th:text="${message}">Exception message</p>
+      <p class="error-panel__status" th:switch="${status}">
+        <span th:case="404" th:text="#{error.404}">The requested page was not found.</span>
+        <span th:case="500" th:text="#{error.500}">An internal server error occurred.</span>
+        <span th:case="*" th:text="#{error.general}">An unexpected error occurred.</span>
+      </p>
+
+      <div class="form-actions error-panel__actions">
+        <a class="btn btn-secondary" th:href="@{/owners/find}" th:text="#{findOwners}">Find Owners</a>
+        <a class="btn btn-primary" th:href="@{/}">
+          <span class="bi bi-house" aria-hidden="true"></span>
+          <span th:text="#{error.backHome}">Back to home</span>
+        </a>
+      </div>
+
+      <details th:if="${message}" class="error-details">
+        <summary th:text="#{error.details}">Technical details</summary>
+        <p th:text="${message}">Exception message</p>
+      </details>
+    </section>
+
+  </th:block>
 </body>
 
 </html>

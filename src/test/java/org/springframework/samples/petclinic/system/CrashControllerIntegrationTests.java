@@ -34,6 +34,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.samples.petclinic.owner.OwnerRepository;
+import org.springframework.samples.petclinic.vet.VetRepository;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
@@ -52,6 +55,15 @@ class CrashControllerIntegrationTests {
 
 	@Autowired
 	private RestTestClient rest;
+
+	// The home page controller lives in this package and reads clinic counts; this
+	// context
+	// has no database, so its repositories are mocked.
+	@MockitoBean
+	private OwnerRepository owners;
+
+	@MockitoBean
+	private VetRepository vets;
 
 	@Test
 	void triggerExceptionJson() {
@@ -82,7 +94,7 @@ class CrashControllerIntegrationTests {
 			.isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
 			.expectBody(String.class)
 			.value(body -> {
-				assertThat(body).containsSubsequence("<body>", "<h2>", "Something happened...", "</h2>", "<p>",
+				assertThat(body).containsSubsequence("<body>", "<h1", "Something happened...", "</h1>", "<p>",
 						"Expected:", "controller", "used", "to", "showcase", "what", "happens", "when", "an",
 						"exception", "is", "thrown", "</p>", "</body>");
 				assertThat(body).doesNotContain("Whitelabel Error Page",

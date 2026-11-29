@@ -113,6 +113,12 @@ credentials:
               username: "petclinic"
               password: "${PETCLINIC_DB_PASSWORD}"
               description: "MySQL application user (Kubernetes)"
+          # OWASP Dependency-Check: NVD API key, exposed to Maven as the NVD_API_KEY variable only
+          - string:
+              scope: GLOBAL
+              id: "nvd-api-key"
+              secret: "${NVD_API_KEY}"
+              description: "NVD API key (OWASP Dependency-Check)"
           - string:
               scope: GLOBAL
               id: "petclinic-db-root"

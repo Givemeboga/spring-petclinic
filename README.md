@@ -1,204 +1,175 @@
-# Spring PetClinic Sample Application
+# Spring PetClinic: CI/CD and DevSecOps
 
-## About this fork
+"Projet fil rouge DevOps / DevSecOps", ESPRIT, 5th year Cloud & Cybersecurity, 2026–2027.
 
-This repository is a fork of [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic),
-used for the "Projet fil rouge DevOps / DevSecOps" (ESPRIT, 5th year Cloud & Cybersecurity, 2026–2027).
-The application itself is not rewritten: the goal is to industrialize it so that every relevant change
-automatically goes through quality and security checks before an artifact is published and deployed
-in a controlled way to a local environment.
+This repository is a fork of [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic)
+(Spring Boot 4.2, Java 17, Maven). The application is **not rewritten**: the project industrializes it so
+that every change goes automatically through tests, quality and security checks before a versioned
+artifact is published and deployed, in a controlled and reversible way, to a local Kubernetes cluster.
 
-- The original upstream state is tagged `baseline-upstream`; everything after that tag is our contribution
-  (`git log baseline-upstream..`).
-- **Jenkins is our only CI.** The upstream GitHub Actions workflows (`.github/workflows/`) were removed so that
-  builds are not duplicated and every check (tests, SonarQube, Nexus, Docker, Trivy, deployment) runs in a single
-  `Jenkinsfile` pipeline.
-- The upstream `k8s/` manifests (PostgreSQL with service bindings) were removed; our own Kubernetes manifests
-  target MySQL.
-- Branching and pull request rules are described in [CONTRIBUTING.md](CONTRIBUTING.md), and the task split in
-  [docs/TASKS.md](docs/TASKS.md).
+- Upstream state: tag `baseline-upstream`. Everything after it is our work: `git log baseline-upstream..`
+- Releases: `v4.0.0` (CI, quality, artifacts), `v4.1.0` (Compose, Kubernetes deployment). See the
+  [GitHub releases](https://github.com/Givemeboga/spring-petclinic/releases).
+- Requirement-by-requirement proofs: [docs/EVIDENCE.md](docs/EVIDENCE.md). Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
-The rest of this README is the upstream documentation and will be updated as the project progresses.
+## Architecture
 
-## Understanding the Spring Petclinic application with a few diagrams
-
-See the presentation here:  
-[Spring Petclinic Sample Application (legacy slides)](https://speakerdeck.com/michaelisvy/spring-petclinic-sample-application?slide=20)
-
-> **Note:** These slides refer to a legacy, pre–Spring Boot version of Petclinic and may not reflect the current Spring Boot–based implementation.  
-> For up-to-date information, please refer to this repository and its documentation.
-
-
-## Run Petclinic locally
-
-Spring Petclinic is a [Spring Boot](https://spring.io/guides/gs/spring-boot) application built using [Maven](https://spring.io/guides/gs/maven/) or [Gradle](https://spring.io/guides/gs/gradle/).
-Java 17 or later is required for the build, and the application can run with Java 17 or newer.
-
-You first need to clone the project locally:
-
-```bash
-git clone https://github.com/spring-projects/spring-petclinic.git
-cd spring-petclinic
+```mermaid
+flowchart LR
+  dev[Developer] -->|push / PR| gh[GitHub]
+  gh -->|webhook via smee.io| jenkins[Jenkins<br/>Multibranch Pipeline]
+  subgraph toolchain [Docker Desktop: infra/docker-compose.yml]
+    jenkins --> dind[Docker-in-Docker<br/>Testcontainers, image build]
+    jenkins --> sonar[SonarQube<br/>Quality Gate]
+    jenkins --> nexus[Nexus<br/>Maven + Docker registry]
+  end
+  jenkins -->|commit status| gh
+  subgraph minikube [Minikube profile petclinic]
+    app[petclinic Deployment] --> mysql[(MySQL + PVC)]
+    prom[Prometheus] -->|scrape /actuator/prometheus| app
+    grafana[Grafana] --> prom
+  end
+  jenkins -->|deploy.sh, smoke tests| app
+  nexus -->|image pull| app
 ```
-If you are using Maven, you can start the application on the command-line as follows:
 
-```bash
+Pipeline (`Jenkinsfile`), on every branch and pull request; the last four stages run only on `main` and
+release tags:
+
+```mermaid
+flowchart LR
+  A[Checkout<br/>version] --> B[Build] --> C[Unit tests] --> D[Integration tests<br/>MySQL] --> E[SonarQube] --> F[Quality Gate]
+  F --> G[Dependency-Check<br/>CVSS ≥ 7 blocks] --> H[Package] --> I[Publish to Nexus*] --> J[Docker build] --> K[Trivy<br/>HIGH/CRITICAL blocks]
+  K --> L[Push image*] --> M[Deploy to Minikube*] --> N[Smoke tests*<br/>rollback on failure]
+```
+
+`*` = `main` and `vX.Y.Z` tags only. Any failing stage stops the pipeline: nothing is published or
+deployed from a red build.
+
+## Repository layout
+
+| Path | Content |
+|------|---------|
+| `src/` | The PetClinic application (upstream) plus our tests, DTO security fix and metrics |
+| `Jenkinsfile` | The CI/CD pipeline |
+| `Dockerfile`, `.dockerignore` | Application image (multi-stage, non-root, JRE Alpine pinned by digest) |
+| `docker-compose.yml`, `.env.example` | Application + MySQL with Docker Compose |
+| `k8s/` | Kubernetes manifests: namespace, CI service account, MySQL, application, monitoring |
+| `scripts/` | `deploy.sh`, `smoke-test.sh`, `rollback.sh`, `backup-db.sh`, `restore-db.sh` |
+| `infra/` | Local toolchain: Jenkins (configuration as code), SonarQube, Nexus, smee, Minikube setup |
+| `monitoring/` | Grafana dashboard (JSON) |
+| `dependency-check-suppressions.xml`, `.trivyignore.yaml` | Reviewed security exceptions (with owner and expiry) |
+| `docs/` | Guides, runbook, evidence, report, demo script, work split |
+
+## Prerequisites
+
+| Tool | Version used | Needed for |
+|------|--------------|------------|
+| Java (JDK) | 17 | building and running locally (the Maven wrapper downloads Maven) |
+| Docker Desktop (WSL 2) | 4.x, Docker 29 | integration tests (Testcontainers), Compose, the toolchain |
+| Minikube | 1.39 | Kubernetes deployment |
+| Git Bash | any | the `scripts/` and `infra/` shell scripts on Windows |
+| RAM | 16 GB minimum for the full stack | WSL limits in `%UserProfile%\.wslconfig` (see [docs/RUNBOOK.md](docs/RUNBOOK.md)) |
+
+SonarQube needs `vm.max_map_count=262144` in the Docker Desktop VM: see [docs/SONARQUBE.md](docs/SONARQUBE.md).
+
+## Configuration variables
+
+No secret is in Git. Each place has a committed **template** with placeholders; the real file is git-ignored.
+
+| File (git-ignored) | Template | Used by | Variables |
+|--------------------|----------|---------|-----------|
+| `.env` | `.env.example` | `docker-compose.yml` | `APP_IMAGE`, `APP_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` |
+| `infra/.env` | `infra/.env.example` | toolchain and Jenkins credentials | `JENKINS_ADMIN_ID`, `JENKINS_ADMIN_PASSWORD`, `JENKINS_URL`, `GITHUB_USER`, `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET`, `SMEE_URL`, `SONAR_ADMIN_PASSWORD`, `SONAR_DB_PASSWORD`, `SONAR_WEBHOOK_SECRET`, `NEXUS_ADMIN_PASSWORD`, `NEXUS_DEPLOY_PASSWORD`, `NEXUS_ACCEPT_EULA`, `NEXUS_PULL_PASSWORD`, `PETCLINIC_DB_PASSWORD`, `PETCLINIC_DB_ROOT_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `NVD_API_KEY` |
+| Kubernetes Secrets `petclinic-db`, `nexus-registry` | `k8s/secret.example.yaml` | cluster | created by `scripts/deploy.sh` from Jenkins credentials |
+
+Application settings (Spring Boot): profile `mysql` with `MYSQL_URL`, `MYSQL_USER`, `MYSQL_PASS`
+(`src/main/resources/application-mysql.properties`); in Kubernetes they come from the ConfigMap
+`petclinic-config` and the Secret `petclinic-db`.
+
+## Run it
+
+### 1. Locally (H2 in-memory database)
+
+```powershell
 ./mvnw spring-boot:run
 ```
-With Gradle, the command is as follows:
 
-```bash
-./gradlew bootRun
-```
+Open http://localhost:8080. Tests: `./mvnw test` (unit), `./mvnw verify` (unit + integration, needs Docker).
 
-You can then access the Petclinic at <http://localhost:8080/>.
+### 2. With Docker Compose (application + MySQL)
 
-<img width="1042" alt="petclinic-screenshot" src="https://cloud.githubusercontent.com/assets/838318/19727082/2aee6d6c-9b8e-11e6-81fe-e889a5ddfded.png">
-
-You can, of course, run Petclinic in your favorite IDE.
-See below for more details.
-
-## Building a Container
-
-This fork has a multi-stage `Dockerfile` (see [docs/DOCKER.md](docs/DOCKER.md)). Build the jar, then the image:
-
-```bash
-./mvnw -B package -DskipTests
-docker build -t spring-petclinic:local .
-```
-
-## Running the Container Image
-
-```bash
-docker run --rm -p 8080:8080 spring-petclinic:local
-```
-
-The pipeline tags images with the build version (never only `latest`) and pushes them to the Nexus
-registry; see [docs/DOCKER.md](docs/DOCKER.md).
-
-## In case you find a bug/suggested improvement for Spring Petclinic
-
-Our issue tracker is available [here](https://github.com/spring-projects/spring-petclinic/issues).
-
-## Database configuration
-
-In its default configuration, Petclinic uses an in-memory database (H2) which
-gets populated at startup with data. The h2 console is exposed at `http://localhost:8080/h2-console`,
-and it is possible to inspect the content of the database using the `jdbc:h2:mem:<uuid>` URL. The UUID is printed at startup to the console.
-
-A similar setup is provided for MySQL and PostgreSQL if a persistent database configuration is needed. Note that whenever the database type changes, the app needs to run with a different profile: `spring.profiles.active=mysql` for MySQL or `spring.profiles.active=postgres` for PostgreSQL. See the [Spring Boot documentation](https://docs.spring.io/spring-boot/how-to/properties-and-configuration.html#howto.properties-and-configuration.set-active-spring-profiles) for more detail on how to set the active profile.
-
-You can start MySQL or PostgreSQL locally with whatever installer works for your OS or use docker:
-
-```bash
-docker run -e MYSQL_USER=petclinic -e MYSQL_PASSWORD=petclinic -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=petclinic -p 3306:3306 mysql:26.10
-```
-
-or
-
-```bash
-docker run -e POSTGRES_USER=petclinic -e POSTGRES_PASSWORD=petclinic -e POSTGRES_DB=petclinic -p 5432:5432 postgres:19.0
-```
-
-Further documentation is provided for [MySQL](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/resources/db/mysql/petclinic_db_setup_mysql.txt)
-and [PostgreSQL](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/resources/db/postgres/petclinic_db_setup_postgres.txt).
-
-In this fork, `docker-compose.yml` runs the **application and MySQL** together, with the image published by
-the pipeline and the configuration taken from a git-ignored `.env` file (template: `.env.example`):
-
-```bash
-cp .env.example .env    # then set the passwords
+```powershell
+Copy-Item .env.example .env      # then set real values in .env
 docker compose up -d
+docker compose ps
 ```
 
-See [docs/COMPOSE.md](docs/COMPOSE.md). The PostgreSQL service of the upstream file was removed: this
-project targets MySQL only.
+Open http://localhost:8080 (or `APP_PORT`). The image comes from the Nexus registry (`docker login
+localhost:8082` first). Details: [docs/COMPOSE.md](docs/COMPOSE.md).
 
-## Test Applications
+### 3. The CI/CD toolchain
 
-At development time we recommend you use the test applications set up as `main()` methods in `PetClinicIntegrationTests` (using the default H2 database and also adding Spring Boot Devtools), `MySqlTestApplication` and `PostgresIntegrationTests`. These are set up so that you can run the apps in your IDE to get fast feedback and also run the same classes as integration tests against the respective database. The MySql integration tests use Testcontainers to start the database in a Docker container, and the Postgres tests use Docker Compose to do the same thing.
+```powershell
+Copy-Item infra/.env.example infra/.env     # then fill in the values
+docker compose -f infra/docker-compose.yml up -d --build
+```
 
-## Compiling the CSS
+| Service | URL |
+|---------|-----|
+| Jenkins | http://localhost:8085 |
+| SonarQube | http://localhost:9000 |
+| Nexus | http://localhost:8081 |
 
-There is a `petclinic.css` in `src/main/resources/static/resources/css`. It was generated from the `petclinic.scss` source, combined with the [Bootstrap](https://getbootstrap.com/) library. If you make changes to the `scss`, or upgrade Bootstrap, you will need to re-compile the CSS resources using the Maven profile "css", i.e. `./mvnw package -P css`. There is no build profile for Gradle to compile the CSS.
+Everything is configured automatically (Jenkins configuration as code, init jobs for SonarQube and
+Nexus). Details: [docs/JENKINS.md](docs/JENKINS.md), [docs/SONARQUBE.md](docs/SONARQUBE.md), [docs/NEXUS.md](docs/NEXUS.md).
 
-## Working with Petclinic in your IDE
+### 4. On Minikube
 
-### Prerequisites
+```powershell
+bash infra/minikube/setup.sh        # cluster, namespace, CI service account (idempotent)
+bash infra/minikube/monitoring.sh   # Prometheus and Grafana
+```
 
-The following items should be installed in your system:
+The application is then deployed by the pipeline on every build of `main` and every release tag.
+Access:
 
-- Java 17 or newer (full JDK, not a JRE)
-- [Git command line tool](https://help.github.com/articles/set-up-git)
-- Your preferred IDE
-  - Eclipse with the m2e plugin. Note: when m2e is available, there is a m2 icon in `Help -> About` dialog. If m2e is
-  not there, follow the installation process [here](https://www.eclipse.org/m2e/)
-  - [Spring Tools Suite](https://spring.io/tools) (STS)
-  - [IntelliJ IDEA](https://www.jetbrains.com/idea/)
-  - [VS Code](https://code.visualstudio.com)
+```powershell
+minikube -p petclinic service petclinic -n petclinic --url
+minikube -p petclinic service grafana -n monitoring --url
+```
 
-### Steps
+Details: [docs/KUBERNETES.md](docs/KUBERNETES.md), [docs/MONITORING.md](docs/MONITORING.md).
 
-1. On the command line run:
+## Documentation
 
-    ```bash
-    git clone https://github.com/spring-projects/spring-petclinic.git
-    ```
+| Guide | Topic | Requirements |
+|-------|-------|--------------|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, pull requests, reviews | E01 |
+| [docs/JENKINS.md](docs/JENKINS.md) | Toolchain, pipeline, versioning, triggers | E02, E03 |
+| [docs/TESTING.md](docs/TESTING.md) | Unit and integration tests, blocking failure demo | E04, E05 |
+| [docs/SONARQUBE.md](docs/SONARQUBE.md) | Analysis, coverage, Quality Gate | E06 |
+| [docs/NEXUS.md](docs/NEXUS.md) | Maven repositories, release procedure | E07 |
+| [docs/DOCKER.md](docs/DOCKER.md), [docs/COMPOSE.md](docs/COMPOSE.md) | Image, registry, Compose | E08 |
+| [docs/KUBERNETES.md](docs/KUBERNETES.md) | Manifests, deployment, smoke tests, rollback | E09 |
+| [docs/MONITORING.md](docs/MONITORING.md) | Metrics, Prometheus, Grafana, alerts | E10 |
+| [docs/SECURITY.md](docs/SECURITY.md) | Dependency-Check, Trivy, exceptions, residual risk | E11 |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Diagnostics, backup and restore, rollback, limitations | E12 |
+| [docs/DESIGN.md](docs/DESIGN.md) | UI redesign | J3.5 |
+| [docs/EVIDENCE.md](docs/EVIDENCE.md) | Proof for each requirement | all |
+| [docs/DEMO.md](docs/DEMO.md) | 15-minute demonstration script | |
+| [docs/report/](docs/report/) | Project report | |
+| [docs/TASKS.md](docs/TASKS.md), [docs/WORK_SPLIT.md](docs/WORK_SPLIT.md) | Tasks, work split, declarations | |
 
-1. Inside Eclipse or STS:
+## Upstream application
 
-    Open the project via `File -> Import -> Maven -> Existing Maven project`, then select the root directory of the cloned repo.
-
-    Then either build on the command line `./mvnw generate-resources` or use the Eclipse launcher (right-click on project and `Run As -> Maven install`) to generate the CSS. Run the application's main method by right-clicking on it and choosing `Run As -> Java Application`.
-
-1. Inside IntelliJ IDEA:
-
-    In the main menu, choose `File -> Open` and select the Petclinic [pom.xml](pom.xml). Click on the `Open` button.
-
-    - CSS files are generated from the Maven build. You can build them on the command line `./mvnw generate-resources` or right-click on the `spring-petclinic` project then `Maven -> Generates sources and Update Folders`.
-
-    - A run configuration named `PetClinicApplication` should have been created for you if you're using a recent Ultimate version. Otherwise, run the application by right-clicking on the `PetClinicApplication` main class and choosing `Run 'PetClinicApplication'`.
-
-1. Navigate to the Petclinic
-
-    Visit [http://localhost:8080](http://localhost:8080) in your browser.
-
-## Looking for something in particular?
-
-|Spring Boot Configuration | Class or Java property files  |
-|--------------------------|---|
-|The Main Class | [PetClinicApplication](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/java/org/springframework/samples/petclinic/PetClinicApplication.java) |
-|Properties Files | [application.properties](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/resources) |
-|Caching | [CacheConfiguration](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java) |
-
-## Interesting Spring Petclinic branches and forks
-
-The Spring Petclinic "main" branch in the [spring-projects](https://github.com/spring-projects/spring-petclinic)
-GitHub org is the "canonical" implementation based on Spring Boot and Thymeleaf. There are
-[quite a few forks](https://spring-petclinic.github.io/docs/forks.html) in the GitHub org
-[spring-petclinic](https://github.com/spring-petclinic). If you are interested in using a different technology stack to implement the Pet Clinic, please join the community there.
-
-## Interaction with other open-source projects
-
-One of the best parts about working on the Spring Petclinic application is that we have the opportunity to work in direct contact with many Open Source projects. We found bugs/suggested improvements on various topics such as Spring, Spring Data, Bean Validation and even Eclipse! In many cases, they've been fixed/implemented in just a few days.
-Here is a list of them:
-
-| Name | Issue |
-|------|-------|
-| Spring JDBC: simplify usage of NamedParameterJdbcTemplate | [SPR-10256](https://github.com/spring-projects/spring-framework/issues/14889) and [SPR-10257](https://github.com/spring-projects/spring-framework/issues/14890) |
-| Bean Validation / Hibernate Validator: simplify Maven dependencies and backward compatibility |[HV-790](https://hibernate.atlassian.net/browse/HV-790) and [HV-792](https://hibernate.atlassian.net/browse/HV-792) |
-| Spring Data: provide more flexibility when working with JPQL queries | [DATAJPA-292](https://github.com/spring-projects/spring-data-jpa/issues/704) |
-
-## Contributing
-
-For this fork, see [CONTRIBUTING.md](CONTRIBUTING.md) (branch strategy, pull requests, commit conventions).
-The notes below apply to contributions to the upstream project.
-
-The [issue tracker](https://github.com/spring-projects/spring-petclinic/issues) is the preferred channel for bug reports, feature requests and submitting pull requests.
-
-For pull requests, editor preferences are available in the [editor config](.editorconfig) for easy use in common text editors. Read more and download plugins at <https://editorconfig.org>. All commits must include a __Signed-off-by__ trailer at the end of each commit message to indicate that the contributor agrees to the Developer Certificate of Origin.
-For additional details, please refer to the blog post [Hello DCO, Goodbye CLA: Simplifying Contributions to Spring](https://spring.io/blog/2025/01/06/hello-dco-goodbye-cla-simplifying-contributions-to-spring).
+The PetClinic domain (owners, pets, visits, veterinarians), its database profiles (H2, MySQL,
+PostgreSQL) and IDE instructions are documented upstream:
+[spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic#readme).
+Changes we made to the application code are limited to tests, Prometheus metrics, configuration
+externalization and security fixes (see [docs/evidence/sonar-02-after.md](docs/evidence/sonar-02-after.md)).
 
 ## License
 
-The Spring PetClinic sample application is released under version 2.0 of the [Apache License](https://www.apache.org/licenses/LICENSE-2.0).
+The Spring PetClinic sample application is released under version 2.0 of the
+[Apache License](https://www.apache.org/licenses/LICENSE-2.0).

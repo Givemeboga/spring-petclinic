@@ -10,7 +10,7 @@
 
   <groupId>org.springframework.samples</groupId>
   <artifactId>spring-petclinic</artifactId>
-  <version>4.1.0-SNAPSHOT</version>
+  <version>4.2.0-SNAPSHOT</version>
 
   <name>petclinic</name>
 
@@ -20,7 +20,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <!-- Important for reproducible builds. Update using e.g. ./mvnw versions:set -DnewVersion=... -->
-    <project.build.outputTimestamp>2026-11-29T15:12:48Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-11-29T21:35:35Z</project.build.outputTimestamp>
 
     <!-- CI properties (E03). Jenkins passes -Dbuild.number=${BUILD_NUMBER}; local builds show
     "local". The number is written to the jar manifest and to /actuator/info, next to the git
@@ -32,6 +32,7 @@
     settings file injected by Jenkins (servers nexus-releases / nexus-snapshots). -->
     <nexus.url>http://localhost:8081</nexus.url>
     <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
+    <dependency-check.version>13.0.0</dependency-check.version>
 
     <!-- SonarQube analysis (E06) -->
     <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
@@ -47,7 +48,7 @@
 
     <!-- Web dependencies -->
     <webjars-bootstrap.version>5.3.9</webjars-bootstrap.version>
-    <webjars-font-awesome.version>4.7.0</webjars-font-awesome.version>
+    <webjars-bootstrap-icons.version>1.13.1</webjars-bootstrap-icons.version>
 
     <!-- Checkstyle needs to stay on v12 since v13 sets minimal jdk to 21 - https://checkstyle.org/releasenotes.html#Release_13.0.0 -->
     <checkstyle.version>12.3.1</checkstyle.version>
@@ -64,6 +65,13 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <!-- Monitoring (E10): metrics in Prometheus format on /actuator/prometheus.
+    Version managed by the Spring Boot parent. -->
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -128,8 +136,8 @@
     </dependency>
     <dependency>
       <groupId>org.webjars.npm</groupId>
-      <artifactId>font-awesome</artifactId>
-      <version>${webjars-font-awesome.version}</version>
+      <artifactId>bootstrap-icons</artifactId>
+      <version>${webjars-bootstrap-icons.version}</version>
       <scope>runtime</scope>
     </dependency>
 
@@ -179,6 +187,34 @@
           <groupId>org.sonarsource.scanner.maven</groupId>
           <artifactId>sonar-maven-plugin</artifactId>
           <version>${sonar-maven-plugin.version}</version>
+        </plugin>
+        <!-- OWASP Dependency-Check (E11): known vulnerabilities (NVD) in the runtime dependencies.
+        Run by the "OWASP Dependency-Check" stage: ./mvnw org.owasp:dependency-check-maven:check
+        - failBuildOnCVSS 7: any HIGH or CRITICAL vulnerability fails the build
+        - the NVD API key is read from the NVD_API_KEY environment variable (Jenkins credential),
+          never written on a command line or in this file
+        - accepted exceptions: dependency-check-suppressions.xml (justification, owner, expiry)
+        - OSS Index analyzer disabled: it now requires a separate Sonatype account; NVD is the source
+        - test-scoped dependencies are not shipped and are not scanned -->
+        <plugin>
+          <groupId>org.owasp</groupId>
+          <artifactId>dependency-check-maven</artifactId>
+          <version>${dependency-check.version}</version>
+          <configuration>
+            <failBuildOnCVSS>7</failBuildOnCVSS>
+            <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+            <suppressionFiles>
+              <suppressionFile>${project.basedir}/dependency-check-suppressions.xml</suppressionFile>
+            </suppressionFiles>
+            <formats>
+              <format>HTML</format>
+              <format>JSON</format>
+            </formats>
+            <skipTestScope>true</skipTestScope>
+            <ossIndexAnalyzerEnabled>false</ossIndexAnalyzerEnabled>
+            <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+            <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
+          </configuration>
         </plugin>
         <!-- Pinned: Jenkins sets the release version from the Git tag (versions:set) -->
         <plugin>

@@ -1,0 +1,134 @@
+// Maps the design tokens onto Bootstrap's SCSS variables.
+// Must be imported before Bootstrap so that its !default values are replaced.
+
+// Theme colors
+$primary: $pc-primary;
+$secondary: $pc-text-muted;
+$success: $pc-success;
+$info: $pc-info;
+$warning: $pc-warning;
+$danger: $pc-danger;
+$light: $pc-bg-muted;
+$dark: $pc-text;
+
+$primary-bg-subtle: $pc-primary-subtle;
+$success-bg-subtle: $pc-success-subtle;
+$warning-bg-subtle: $pc-warning-subtle;
+$danger-bg-subtle: $pc-danger-subtle;
+$info-bg-subtle: $pc-info-subtle;
+$primary-text-emphasis: $pc-primary;
+$success-text-emphasis: $pc-success;
+$warning-text-emphasis: $pc-warning;
+$danger-text-emphasis: $pc-danger;
+$info-text-emphasis: $pc-info;
+
+// Body, links, borders
+$body-bg: $pc-bg-page;
+$body-color: $pc-text;
+$body-secondary-color: $pc-text-muted;
+$link-color: $pc-primary;
+$link-hover-color: $pc-primary-hover;
+$link-decoration: none;
+$link-hover-decoration: underline;
+$border-color: $pc-border;
+$border-width: $pc-border-width;
+
+$border-radius-sm: $pc-radius-sm;
+$border-radius: $pc-radius-base;
+$border-radius-lg: $pc-radius-lg;
+$border-radius-pill: $pc-radius-pill;
+
+$box-shadow-sm: $pc-shadow-sm;
+$box-shadow: $pc-shadow-md;
+$enable-shadows: false;
+
+// Typography
+$font-family-sans-serif: $pc-font-family;
+$font-size-base: $pc-font-size-body;
+$font-size-sm: $pc-font-size-small;
+$line-height-base: $pc-line-height-body;
+$h1-font-size: $pc-font-size-display;
+$h2-font-size: $pc-font-size-heading;
+$h3-font-size: $pc-font-size-subheading;
+$headings-font-weight: $pc-font-weight-semibold;
+$headings-line-height: $pc-line-height-heading;
+$headings-color: $pc-text;
+$headings-margin-bottom: $pc-space-3;
+
+// Spacing scale
+$spacer: $pc-space-4;
+$spacers: (
+  0: $pc-space-0,
+  1: $pc-space-1,
+  2: $pc-space-2,
+  3: $pc-space-3,
+  4: $pc-space-4,
+  5: $pc-space-5,
+  6: $pc-space-6,
+  7: $pc-space-7
+);
+
+// Focus ring used by Bootstrap form controls
+$focus-ring-width: $pc-focus-ring-width;
+$focus-ring-opacity: 0.3;
+$focus-ring-color: rgba($pc-primary, 0.3);
+
+// Buttons and inputs
+$input-btn-padding-y: $pc-space-2;
+$input-btn-padding-x: $pc-space-4;
+$btn-padding-x: 1.125rem;
+$btn-font-weight: $pc-font-weight-semibold;
+$btn-white-space: nowrap;
+$btn-font-size: $pc-font-size-label;
+$btn-border-radius: $pc-radius-pill;
+$btn-border-radius-sm: $pc-radius-pill;
+$btn-border-radius-lg: $pc-radius-pill;
+$input-bg: $pc-bg-surface;
+$input-color: $pc-text;
+$input-border-color: $pc-border-strong;
+$input-border-radius: $pc-radius-base;
+$input-focus-border-color: $pc-primary;
+$input-placeholder-color: $pc-text-muted;
+$form-select-border-radius: $pc-radius-base;
+$form-label-font-size: $pc-font-size-label;
+$form-label-font-weight: $pc-font-weight-semibold;
+$form-label-margin-bottom: $pc-space-2;
+$form-text-color: $pc-text-muted;
+$form-feedback-invalid-color: $pc-danger;
+$form-feedback-icon-invalid: none;
+$form-feedback-icon-valid: none;
+
+// Tables
+$table-bg: $pc-bg-surface;
+$table-color: $pc-text;
+$table-border-color: $pc-border;
+$table-cell-padding-y: $pc-space-3;
+$table-cell-padding-x: $pc-space-4;
+$table-hover-bg: $pc-bg-page;
+$table-th-font-weight: $pc-font-weight-semibold;
+
+// Alerts
+$alert-padding-y: $pc-space-3;
+$alert-padding-x: $pc-space-4;
+$alert-border-radius: $pc-radius-base;
+
+// Pagination
+$pagination-color: $pc-primary;
+$pagination-bg: $pc-bg-surface;
+$pagination-border-color: $pc-border;
+$pagination-hover-color: $pc-primary-hover;
+$pagination-hover-bg: $pc-primary-subtle;
+$pagination-hover-border-color: $pc-border;
+$pagination-active-bg: $pc-primary;
+$pagination-active-border-color: $pc-primary;
+$pagination-disabled-color: $pc-text-muted;
+$pagination-disabled-bg: $pc-bg-muted;
+$pagination-disabled-border-color: $pc-border;
+$pagination-border-radius: $pc-radius-pill;
+
+// Offcanvas (the sidebar below 992 px)
+$offcanvas-horizontal-width: $pc-sidebar-width + 2rem;
+$offcanvas-bg-color: $pc-bg-muted;
+$offcanvas-border-color: $pc-border;
+$offcanvas-padding-x: $pc-space-4;
+$offcanvas-padding-y: $pc-space-4;

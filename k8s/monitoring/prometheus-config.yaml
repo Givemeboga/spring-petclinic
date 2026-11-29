@@ -1,0 +1,71 @@
+# Prometheus configuration: what to scrape and which alert rules to evaluate.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: prometheus
+    app.kubernetes.io/part-of: petclinic-monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+
+    rule_files:
+      - /etc/prometheus/rules/*.yml
+
+    scrape_configs:
+      # Spring PetClinic, through its Service. "up" is 0 when the application does not answer
+      # (pod down, deployment scaled to 0, not ready): that is the availability signal.
+      - job_name: petclinic
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ["petclinic.petclinic.svc.cluster.local:80"]
+            labels:
+              namespace: petclinic
+
+      - job_name: prometheus
+        static_configs:
+          - targets: ["localhost:9090"]
+
+  # Alert rules (custom). Procedure to trigger them: docs/MONITORING.md
+  petclinic-alerts.yml: |
+    groups:
+      - name: petclinic
+        rules:
+          - alert: PetclinicDown
+            expr: up{job="petclinic"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Spring PetClinic is down"
+              description: "Prometheus cannot scrape the application for more than 1 minute (no pod ready, deployment scaled to 0, or application not responding)."
+
+          - alert: PetclinicHighErrorRate
+            expr: |
+              (
+                sum(rate(http_server_requests_seconds_count{application="petclinic", status=~"5.."}[2m]))
+                /
+                sum(rate(http_server_requests_seconds_count{application="petclinic"}[2m]))
+              ) > 0.05
+            for: 1m
+            labels:
+              severity: warning
+            annotations:
+              summary: "More than 5% of HTTP requests fail with a 5xx error"
+              description: "5xx ratio over the last 2 minutes: {{ $value | humanizePercentage }}."
+
+          - alert: PetclinicSlowResponses
+            expr: |
+              histogram_quantile(0.95,
+                sum by (le) (rate(http_server_requests_seconds_bucket{application="petclinic", uri!~"/actuator.*"}[5m]))
+              ) > 1
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "95th percentile of response time above 1 second"
+              description: "p95 latency over the last 5 minutes: {{ $value | humanizeDuration }}."

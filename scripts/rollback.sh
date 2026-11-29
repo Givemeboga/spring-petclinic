@@ -8,13 +8,15 @@
 # previous pod template, i.e. the previous image tag and configuration. The database is not
 # touched (its data lives on the PersistentVolumeClaim).
 #
-# Environment: NAMESPACE (default petclinic), DEPLOYMENT (default petclinic), KUBECONFIG.
+# Environment: NAMESPACE (default petclinic), DEPLOYMENT (default petclinic), KUBECTL (default
+# kubectl), KUBECONFIG.
 set -euo pipefail
 
 NAMESPACE="${NAMESPACE:-petclinic}"
 DEPLOYMENT="${DEPLOYMENT:-petclinic}"
 REVISION="${1:-}"
-k() { kubectl --namespace "$NAMESPACE" "$@"; }
+KUBECTL="${KUBECTL:-kubectl}"
+k() { $KUBECTL --namespace "$NAMESPACE" "$@"; }
 image() { k get deployment "$DEPLOYMENT" -o jsonpath='{.spec.template.spec.containers[0].image}'; }
 
 echo "==> Current image: $(image)"

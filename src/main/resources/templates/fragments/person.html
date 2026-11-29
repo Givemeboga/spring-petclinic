@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+
+<html lang="en" xmlns:th="https://www.thymeleaf.org">
+
+<body>
+  <!-- Initials on a pastel picked from the id, so a person keeps the same color everywhere. -->
+  <span th:fragment="avatar (first, last, id, size)" class="avatar" aria-hidden="true"
+    th:with="tones=${ {'peach','butter','mint','sky','lilac','rose'} }, index=${id == null ? 0 : id % 6},
+      a=${#strings.isEmpty(first) ? '' : #strings.substring(first, 0, 1)},
+      b=${#strings.isEmpty(last) ? '' : #strings.substring(last, 0, 1)}"
+    th:classappend="${'tone-' + tones[index] + (size == 'lg' ? ' avatar--lg' : '')}"
+    th:text="${a + b}">GF</span>
+</body>
+
+</html>
