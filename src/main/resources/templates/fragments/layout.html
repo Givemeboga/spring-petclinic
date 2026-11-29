@@ -8,6 +8,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" th:href="@{/resources/images/favicon.png}">
   <title th:text="#{layoutTitle}">PetClinic</title>
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+    th:href="@{/resources/fonts/fraunces-variable.woff2}">
   <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/font/bootstrap-icons.min.css}">
   <link rel="stylesheet" th:href="@{/resources/css/petclinic.css}">
 </head>
@@ -16,55 +18,97 @@
 
   <a class="skip-link" href="#main" th:text="#{skipToContent}">Skip to main content</a>
 
-  <header class="app-header">
-    <nav class="navbar navbar-expand-lg" th:aria-label="#{nav.main}">
-      <div class="container">
-        <a class="navbar-brand app-brand" th:href="@{/}">
-          <span class="bi bi-clipboard2-pulse app-brand__mark" aria-hidden="true"></span>
-          <span th:text="#{appName}">PetClinic</span>
-        </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navbar"
-          aria-controls="main-navbar" aria-expanded="false" th:aria-label="#{nav.toggle}">
-          <span class="navbar-toggler-icon"></span>
-        </button>
+  <div th:remove="all">
+    <th:block th:fragment="brand">
+      <span class="app-brand__mark" aria-hidden="true">
+        <svg class="pc-icon" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
+      </span>
+      <span th:text="#{appName}">PetClinic</span>
+    </th:block>
+  </div>
 
-        <div class="collapse navbar-collapse" id="main-navbar">
-
-          <ul class="navbar-nav" th:remove="all">
-            <li th:fragment="menuItem (link,active,icon,text)" class="nav-item">
-              <a th:class="${active == menu ? 'nav-link active' : 'nav-link'}" th:href="@{__${link}__}"
-                th:aria-current="${active == menu} ? 'page'">
-                <span th:class="'bi bi-' + ${icon}" aria-hidden="true"></span>
-                <span th:text="${text}">Template</span>
-              </a>
-            </li>
-          </ul>
-
-          <ul class="navbar-nav app-nav me-auto">
-            <li th:replace="~{::menuItem ('/','home','house',#{home})}"></li>
-            <li th:replace="~{::menuItem ('/owners/find','owners','search',#{findOwners})}"></li>
-            <li th:replace="~{::menuItem ('/vets.html','vets','heart-pulse',#{vets})}"></li>
-          </ul>
-
-          <ul class="navbar-nav app-nav app-nav--demo">
-            <li th:replace="~{::menuItem ('/oups','error','bug',#{error})}"></li>
-          </ul>
-        </div>
-      </div>
-    </nav>
+  <header class="app-topbar">
+    <a class="app-brand" th:href="@{/}">
+      <th:block th:replace="~{::brand}"></th:block>
+    </a>
+    <button class="app-topbar__menu" type="button" data-bs-toggle="offcanvas" data-bs-target="#app-sidebar"
+      aria-controls="app-sidebar" th:aria-label="#{nav.toggle}">
+      <span class="bi bi-list" aria-hidden="true"></span>
+    </button>
   </header>
 
-  <main id="main" class="app-main">
-    <div class="container">
-      <th:block th:insert="${template}" />
-    </div>
-  </main>
+  <div class="app-shell">
 
-  <footer class="app-footer">
-    <div class="container">
-      <p th:text="#{footer.text}">Spring PetClinic sample application</p>
+    <div class="app-sidebar">
+      <div class="offcanvas-lg offcanvas-start app-sidebar__panel" id="app-sidebar" tabindex="-1"
+        aria-labelledby="app-sidebar-title">
+        <div class="offcanvas-header">
+          <span class="app-brand" id="app-sidebar-title">
+            <th:block th:replace="~{::brand}"></th:block>
+          </span>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#app-sidebar"
+            th:aria-label="#{nav.close}"></button>
+        </div>
+
+        <div class="offcanvas-body app-sidebar__body">
+          <a class="app-brand app-sidebar__brand d-none d-lg-inline-flex" th:href="@{/}">
+            <th:block th:replace="~{::brand}"></th:block>
+          </a>
+
+          <nav th:aria-label="#{nav.main}">
+            <ul th:remove="all">
+              <li th:fragment="menuItem (link,active,icon,text)">
+                <a th:class="${active == menu ? 'nav-link active' : 'nav-link'}" th:href="@{__${link}__}"
+                  th:aria-current="${active == menu} ? 'page'">
+                  <span th:class="'bi bi-' + ${icon}" aria-hidden="true"></span>
+                  <span th:text="${text}">Template</span>
+                </a>
+              </li>
+            </ul>
+
+            <ul class="app-nav">
+              <li th:replace="~{::menuItem ('/','home','house-heart',#{home})}"></li>
+              <li th:replace="~{::menuItem ('/owners/find','owners','people',#{owners})}"></li>
+              <li th:replace="~{::menuItem ('/vets.html','vets','heart-pulse',#{vets})}"></li>
+            </ul>
+          </nav>
+
+          <a class="btn btn-primary app-sidebar__cta" th:href="@{/owners/new}">
+            <span class="bi bi-plus-lg" aria-hidden="true"></span>
+            <span th:text="#{addOwner}">Add Owner</span>
+          </a>
+
+          <div class="app-sidebar__footer">
+            <p class="app-sidebar__nap">
+              <img th:src="@{/resources/images/illustrations/napping-cat.svg}" alt="" width="120" height="69">
+              <span th:text="#{sidebar.nap}">Shh, patients are napping.</span>
+            </p>
+            <ul class="app-nav app-nav--demo">
+              <li th:replace="~{::menuItem ('/oups','error','bug',#{error})}"></li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
-  </footer>
+
+    <div class="app-content">
+      <main id="main" class="app-main" tabindex="-1">
+        <div class="app-container">
+          <th:block th:insert="${template}" />
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <div class="app-container">
+          <p>
+            <svg class="pc-icon" aria-hidden="true" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
+            <span th:text="#{footer.text}">Spring PetClinic sample application</span>
+          </p>
+        </div>
+      </footer>
+    </div>
+
+  </div>
 
   <script th:src="@{/webjars/bootstrap/dist/js/bootstrap.bundle.min.js}"></script>
 

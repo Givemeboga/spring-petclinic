@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+
+<html lang="en" xmlns:th="https://www.thymeleaf.org">
+
+<body>
+  <form>
+    <!-- Pet type picker: one radio tile per type. Same field name and values as a select. -->
+    <th:block th:fragment="choices (label, name, items)">
+      <fieldset class="choice-group" th:with="valid=${!#fields.hasErrors(name)}, errorId=${name + '-error'}"
+        th:classappend="${valid} ? '' : 'is-invalid'" th:aria-describedby="${valid} ? null : ${errorId}">
+        <legend class="form-label form-label--required" th:text="${label}">Type</legend>
+        <div class="choice-tiles">
+          <label th:each="item : ${items}" class="choice-tile" th:data-species="${item.name}">
+            <input type="radio" th:field="*{__${name}__}" th:value="${item}"
+              th:aria-invalid="${valid} ? null : 'true'" />
+            <span class="choice-tile__face">
+              <svg th:replace="~{fragments/pet :: icon (${item.name})}"></svg>
+              <span th:text="${item.name}">cat</span>
+            </span>
+          </label>
+        </div>
+        <div th:unless="${valid}" class="form-error" th:id="${errorId}">
+          <span class="bi bi-exclamation-circle" aria-hidden="true"></span>
+          <span th:errors="*{__${name}__}"></span>
+        </div>
+      </fieldset>
+    </th:block>
+  </form>
+</body>
+
+</html>

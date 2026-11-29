@@ -6,7 +6,10 @@
   <th:block th:fragment="content">
 
   <div class="page-header">
-    <h1 th:text="#{owners}">Owners</h1>
+    <div>
+      <h1 th:text="#{owners}">Owners</h1>
+      <p class="page-header__lead" th:text="#{owners.lead}">Everyone registered at the clinic, with their pets.</p>
+    </div>
     <div class="page-header__actions">
       <a class="btn btn-secondary" th:href="@{/owners/find}">
         <span class="bi bi-search" aria-hidden="true"></span>
@@ -32,13 +35,23 @@
       </thead>
       <tbody>
         <tr th:each="owner : ${listOwners}">
-          <td th:data-label="#{name}">
-            <a th:href="@{/owners/{id}(id=${owner.id})}" th:text="${owner.firstName + ' ' + owner.lastName}">Name</a>
+          <td th:data-label="#{name}" class="app-table__lead">
+            <span class="person">
+              <span th:replace="~{fragments/person :: avatar (${owner.firstName}, ${owner.lastName}, ${owner.id}, 'base')}"></span>
+              <a th:href="@{/owners/{id}(id=${owner.id})}" th:text="${owner.firstName + ' ' + owner.lastName}">Name</a>
+            </span>
           </td>
           <td th:data-label="#{address}" th:text="${owner.address}">Address</td>
           <td th:data-label="#{city}" th:text="${owner.city}">City</td>
           <td th:data-label="#{telephone}" class="tabular" th:text="${owner.telephone}">Telephone</td>
-          <td th:data-label="#{pets}" th:text="${#strings.listJoin(owner.pets, ', ')}">Pets</td>
+          <td th:data-label="#{pets}">
+            <ul class="owner-pets">
+              <li th:each="pet : ${owner.pets}" class="chip" th:data-species="${pet.type?.name}">
+                <svg th:replace="~{fragments/pet :: icon (${pet.type?.name})}"></svg>
+                <span th:text="${pet.name}">Leo</span>
+              </li>
+            </ul>
+          </td>
         </tr>
       </tbody>
     </table>

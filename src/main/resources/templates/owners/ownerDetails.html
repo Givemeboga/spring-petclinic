@@ -5,10 +5,23 @@
 <body>
   <th:block th:fragment="content" th:object="${owner}">
 
-    <div class="page-header">
-      <div>
-        <p class="page-header__eyebrow" th:text="#{ownerInformation}">Owner Information</p>
-        <h1 th:text="*{firstName + ' ' + lastName}">Owner name</h1>
+    <div class="profile-header">
+      <div class="profile-header__identity">
+        <span th:replace="~{fragments/person :: avatar (${owner.firstName}, ${owner.lastName}, ${owner.id}, 'lg')}"></span>
+        <div>
+          <p class="eyebrow" th:text="#{ownerInformation}">Owner Information</p>
+          <h1 th:text="*{firstName + ' ' + lastName}">Owner name</h1>
+          <p class="profile-header__meta">
+            <span>
+              <span class="bi bi-geo-alt" aria-hidden="true"></span>
+              <span th:text="*{city}">City</span>
+            </span>
+            <span>
+              <svg class="pc-icon" aria-hidden="true" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
+              <span th:text="#{petCount(${#lists.size(owner.pets)})}">2 pets</span>
+            </span>
+          </p>
+        </div>
       </div>
       <div class="page-header__actions">
         <a class="btn btn-secondary" th:href="@{__${owner.id}__/edit}">
@@ -29,15 +42,24 @@
         <h2 id="contact-title" class="section-title" th:text="#{contactDetails}">Contact details</h2>
         <dl class="detail-list">
           <div>
-            <dt th:text="#{address}">Address</dt>
+            <dt>
+              <span class="bi bi-house" aria-hidden="true"></span>
+              <span th:text="#{address}">Address</span>
+            </dt>
             <dd th:text="*{address}">Address</dd>
           </div>
           <div>
-            <dt th:text="#{city}">City</dt>
+            <dt>
+              <span class="bi bi-geo-alt" aria-hidden="true"></span>
+              <span th:text="#{city}">City</span>
+            </dt>
             <dd th:text="*{city}">City</dd>
           </div>
           <div>
-            <dt th:text="#{telephone}">Telephone</dt>
+            <dt>
+              <span class="bi bi-telephone" aria-hidden="true"></span>
+              <span th:text="#{telephone}">Telephone</span>
+            </dt>
             <dd class="tabular" th:text="*{telephone}">Telephone</dd>
           </div>
         </dl>
@@ -47,7 +69,8 @@
         <h2 id="pets-title" class="section-title" th:text="#{petsAndVisits}">Pets and Visits</h2>
 
         <div th:if="${#lists.isEmpty(owner.pets)}" class="empty-state">
-          <span class="bi bi-inbox empty-state__icon" aria-hidden="true"></span>
+          <img class="empty-state__art" th:src="@{/resources/images/illustrations/empty-bed.svg}" alt="" width="136"
+            height="85">
           <p th:text="#{noPets}">No pets registered yet.</p>
           <a class="btn btn-primary" th:href="@{__${owner.id}__/pets/new}">
             <span class="bi bi-plus-lg" aria-hidden="true"></span>
@@ -56,47 +79,47 @@
         </div>
 
         <div class="pet-list">
-          <article th:each="pet : ${owner.pets}" class="app-card pet-card" th:aria-labelledby="'pet-' + ${pet.id}">
+          <article th:each="pet : ${owner.pets}" class="app-card pet-card" th:aria-labelledby="'pet-' + ${pet.id}"
+            th:data-species="${pet.type?.name}">
             <div class="pet-card__header">
-              <div>
-                <h3 th:id="'pet-' + ${pet.id}" th:text="${pet.name}">Pet name</h3>
-                <p class="pet-card__meta">
-                  <span class="app-badge" th:text="${pet.type}">cat</span>
-                  <span th:text="#{birthDate}">Birth Date</span>
-                  <time class="tabular" th:datetime="${pet.birthDate}"
-                    th:text="${#temporals.format(pet.birthDate, 'yyyy-MM-dd')}">2020-01-01</time>
-                </p>
+              <div class="pet-card__identity">
+                <span th:replace="~{fragments/pet :: tile (${pet.type?.name}, 'lg')}"></span>
+                <div>
+                  <h3 th:id="'pet-' + ${pet.id}" th:text="${pet.name}">Pet name</h3>
+                  <p class="pet-card__meta">
+                    <span th:replace="~{fragments/pet :: chip (${pet.type?.name})}"></span>
+                    <span>
+                      <span th:text="#{pet.born}">Born</span>
+                      <time class="tabular" th:datetime="${pet.birthDate}"
+                        th:text="${#temporals.format(pet.birthDate, 'd MMM yyyy')}">1 Jan 2020</time>
+                    </span>
+                  </p>
+                </div>
               </div>
               <div class="pet-card__actions">
-                <a class="btn btn-link" th:href="@{__${owner.id}__/pets/__${pet.id}__/edit}">
+                <a class="btn btn-link btn-sm" th:href="@{__${owner.id}__/pets/__${pet.id}__/edit}">
                   <span class="bi bi-pencil" aria-hidden="true"></span>
                   <span th:text="#{editPet}">Edit Pet</span>
                 </a>
-                <a class="btn btn-secondary" th:href="@{__${owner.id}__/pets/__${pet.id}__/visits/new}">
+                <a class="btn btn-secondary btn-sm" th:href="@{__${owner.id}__/pets/__${pet.id}__/visits/new}">
                   <span class="bi bi-calendar-plus" aria-hidden="true"></span>
                   <span th:text="#{addVisit}">Add Visit</span>
                 </a>
               </div>
             </div>
 
-            <table th:unless="${#lists.isEmpty(pet.visits)}" class="table app-table">
-              <thead>
-                <tr>
-                  <th scope="col" th:text="#{visitDate}">Visit Date</th>
-                  <th scope="col" th:text="#{description}">Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr th:each="visit : ${pet.visits}">
-                  <td class="app-table__date">
-                    <time class="tabular" th:datetime="${visit.date}"
-                      th:text="${#temporals.format(visit.date, 'yyyy-MM-dd')}">2020-01-01</time>
-                  </td>
-                  <td th:text="${visit?.description}">Description</td>
-                </tr>
-              </tbody>
-            </table>
-            <p th:if="${#lists.isEmpty(pet.visits)}" class="pet-card__empty" th:text="#{noVisits}">No visits yet.</p>
+            <h4 class="visually-hidden" th:text="#{previousVisits}">Previous Visits</h4>
+            <ol th:unless="${#lists.isEmpty(pet.visits)}" class="timeline">
+              <li th:each="visit : ${pet.visits}" class="timeline__item">
+                <time class="timeline__date" th:datetime="${visit.date}"
+                  th:text="${#temporals.format(visit.date, 'd MMM yyyy')}">1 Jan 2020</time>
+                <p class="timeline__text" th:text="${visit?.description}">Description</p>
+              </li>
+            </ol>
+            <p th:if="${#lists.isEmpty(pet.visits)}" class="pet-card__empty">
+              <span class="bi bi-stars" aria-hidden="true"></span>
+              <span th:text="#{noVisits}">No visits yet.</span>
+            </p>
           </article>
         </div>
       </section>

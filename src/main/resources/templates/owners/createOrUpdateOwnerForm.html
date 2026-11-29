@@ -6,17 +6,38 @@
   <th:block th:fragment="content">
 
     <div class="page-header">
-      <h1 th:text="${owner['new']} ? #{newOwner} : #{editOwner}">New owner</h1>
+      <div class="form-title">
+        <span class="icon-chip icon-chip--lg tone-peach" aria-hidden="true">
+          <span th:class="${owner['new']} ? 'bi bi-person-plus' : 'bi bi-person-gear'"></span>
+        </span>
+        <div>
+          <h1 th:text="${owner['new']} ? #{newOwner} : #{editOwner}">New owner</h1>
+          <p th:if="${owner['new']}" class="page-header__lead" th:text="#{newOwner.lead}">Start with the owner;
+            their pets come next.</p>
+        </div>
+      </div>
     </div>
 
     <form th:object="${owner}" class="app-card app-form" id="add-owner-form" method="post">
       <p class="form-legend" th:text="#{requiredLegend}">Fields marked * are required</p>
 
-      <input th:replace="~{fragments/inputField :: input (#{firstName}, 'firstName', 'text', true)}" />
-      <input th:replace="~{fragments/inputField :: input (#{lastName}, 'lastName', 'text', true)}" />
+      <div class="form-row">
+        <div>
+          <input th:replace="~{fragments/inputField :: input (#{firstName}, 'firstName', 'text', true)}" />
+        </div>
+        <div>
+          <input th:replace="~{fragments/inputField :: input (#{lastName}, 'lastName', 'text', true)}" />
+        </div>
+      </div>
       <input th:replace="~{fragments/inputField :: input (#{address}, 'address', 'text', true)}" />
-      <input th:replace="~{fragments/inputField :: input (#{city}, 'city', 'text', true)}" />
-      <input th:replace="~{fragments/inputField :: input (#{telephone}, 'telephone', 'text', true)}" />
+      <div class="form-row">
+        <div>
+          <input th:replace="~{fragments/inputField :: input (#{city}, 'city', 'text', true)}" />
+        </div>
+        <div>
+          <input th:replace="~{fragments/inputField :: input (#{telephone}, 'telephone', 'text', true)}" />
+        </div>
+      </div>
 
       <div class="form-actions">
         <a class="btn btn-secondary" th:href="${owner['new']} ? @{/owners/find} : @{/owners/{id}(id=${owner.id})}"
