@@ -42,7 +42,7 @@ and the Trivy image scan, before publishing and deploying.
 
 | | |
 |---|---|
-| Symptom | **Push image** failed: `docker login host.docker.internal:8082` → `Error response from daemon: Get "http://host.docker.internal:8082/v2/": EOF` |
+| Symptom | **Push image** failed: `docker login host.docker.internal:8082` → `Error response from daemon: Get "…/v2/": EOF` (plain-HTTP registry API at `host.docker.internal:8082`) |
 | Impact | none on the running application: Deploy and Smoke tests were skipped, the cluster kept the previous version. The snapshot jar of this build was already in `maven-snapshots` (harmless, snapshots are not deployed). |
 | Diagnosis | Nexus healthy inside the Docker network (`http://nexus:8082/v2/` → 401, authentication required), but its published ports 8081/8082 answered nothing on the host: Docker Desktop port forwarding had stopped (known issue, RUNBOOK §3.5). SonarQube's port 9000 had the same problem. |
 | Fix | `docker restart petclinic-ci-nexus-1` (and `petclinic-ci-sonarqube-1` for the browser), check `localhost:8082/v2/` → 401 from the host and from the Docker-in-Docker daemon, rebuild `main` (#5) |
