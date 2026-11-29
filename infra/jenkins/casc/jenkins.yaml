@@ -34,6 +34,28 @@ unclassified:
         serverUrl: "http://sonarqube:9000"
         credentialsId: "sonar-token"
         webhookSecretId: "sonar-webhook-secret"
+  # Maven settings.xml for publishing (E07), provided by the Config File Provider plugin.
+  # It contains no secret: the <server> credentials are injected at run time from the
+  # 'nexus-deployer' credential, only for the duration of the configFileProvider step.
+  globalConfigFiles:
+    configs:
+      - mavenSettings:
+          id: "maven-settings-nexus"
+          name: "Maven settings - Nexus"
+          comment: "Server credentials for nexus-releases and nexus-snapshots"
+          isReplaceAll: true
+          serverCredentialMappings:
+            - serverId: "nexus-releases"
+              credentialsId: "nexus-deployer"
+            - serverId: "nexus-snapshots"
+              credentialsId: "nexus-deployer"
+          content: |
+            <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+              <servers>
+                <server><id>nexus-releases</id></server>
+                <server><id>nexus-snapshots</id></server>
+              </servers>
+            </settings>
 
 tool:
   jdk:
@@ -69,6 +91,14 @@ credentials:
               id: "sonar-webhook-secret"
               secret: "${SONAR_WEBHOOK_SECRET}"
               description: "Secret used to verify SonarQube webhook signatures"
+          # Nexus user created by nexus-init: publish rights on maven-releases, maven-snapshots
+          # and docker-hosted only. Injected into Maven through the settings file below.
+          - usernamePassword:
+              scope: GLOBAL
+              id: "nexus-deployer"
+              username: "jenkins-deployer"
+              password: "${NEXUS_DEPLOY_PASSWORD}"
+              description: "Nexus deploy user"
 
 jobs:
   - file: /usr/share/jenkins/ref/casc/jobs/spring-petclinic.groovy
