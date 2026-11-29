@@ -3,6 +3,7 @@
 # - Jenkins LTS (runs on Java 21, as required by current Jenkins releases)
 # - Temurin JDK 17 for the builds, to match the project's Java version (tool "jdk17")
 # - kubectl (checksum verified) for the Deploy to Minikube stage
+# - Trivy (checksum verified) for the Trivy image scan stage
 # - Docker CLI only: builds talk to the Docker-in-Docker service (see docker-compose.yml),
 #   never to the host Docker daemon
 # - Plugins from plugins.txt, configuration from casc/ (Jenkins Configuration as Code)
@@ -25,6 +26,16 @@ USER root
 RUN curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
  && echo "${KUBECTL_SHA256}  /usr/local/bin/kubectl" | sha256sum -c - \
  && chmod 0755 /usr/local/bin/kubectl
+
+# Trivy for the "Trivy image scan" stage, from the official GitHub release, verified against the
+# SHA-256 published in the release checksums file before installation.
+ARG TRIVY_VERSION=0.76.2
+ARG TRIVY_SHA256=bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+RUN curl -fsSLo /tmp/trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
+ && echo "${TRIVY_SHA256}  /tmp/trivy.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy \
+ && rm /tmp/trivy.tar.gz \
+ && chmod 0755 /usr/local/bin/trivy
 USER jenkins
 
 # No setup wizard: users, tools, credentials and the job come from Configuration as Code
