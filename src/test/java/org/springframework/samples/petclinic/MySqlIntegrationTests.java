@@ -55,8 +55,8 @@ class MySqlIntegrationTests {
 
 	@Test
 	void findAll() {
-		vets.findAll();
-		vets.findAll(); // served from cache
+		assertThat(vets.findAll()).isNotEmpty();
+		assertThat(vets.findAll()).isNotEmpty(); // served from cache
 	}
 
 	@Test
