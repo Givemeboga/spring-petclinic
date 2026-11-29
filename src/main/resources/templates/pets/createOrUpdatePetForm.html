@@ -8,7 +8,7 @@
     <div class="page-header">
       <div class="form-title">
         <span class="icon-chip icon-chip--lg tone-butter" aria-hidden="true">
-          <svg class="pc-icon" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
+          <svg class="pc-icon" aria-hidden="true" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
         </span>
         <div>
           <h1 th:text="${pet['new']} ? #{newPet} : #{editPet}">New pet</h1>

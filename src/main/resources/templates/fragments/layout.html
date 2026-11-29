@@ -21,7 +21,7 @@
   <div th:remove="all">
     <th:block th:fragment="brand">
       <span class="app-brand__mark" aria-hidden="true">
-        <svg class="pc-icon" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
+        <svg class="pc-icon" aria-hidden="true" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
       </span>
       <span th:text="#{appName}">PetClinic</span>
     </th:block>
