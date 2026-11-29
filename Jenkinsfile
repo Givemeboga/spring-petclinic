@@ -14,8 +14,8 @@
  *     so nothing is packaged, published or deployed after a failed check.
  *   - Publishing, pushing and deploying only happen on 'main' or on a tag.
  *   - Stages planned for later milestones are already in place (to keep the order visible in
- *     the stage view) and are switched on milestone by milestone: J2 (SonarQube, Quality Gate,
- *     package, Nexus, Docker build, push), J3 (deploy, smoke tests), J4 (Dependency-Check, Trivy).
+ *     the stage view) and are switched on milestone by milestone: J2 (package,
+ *     Nexus, Docker build, push), J3 (deploy, smoke tests), J4 (Dependency-Check, Trivy).
  */
 pipeline {
     agent any
@@ -82,8 +82,9 @@ pipeline {
                 // Failsafe: *IT classes against a MySQL Testcontainers database. The container runs
                 // in the Docker-in-Docker service (DOCKER_HOST is set on the Jenkins container).
                 // test-compile + the Failsafe goals: the unit tests are not run a second time.
+                // jacoco:prepare-agent-integration records their coverage in target/jacoco-it.exec.
                 // failIfNoTests: finding no *IT class is a failure, never a silent success.
-                sh './mvnw $MAVEN_ARGS test-compile failsafe:integration-test failsafe:verify -DfailIfNoTests=true -Dbuild.number=$BUILD_NUMBER'
+                sh './mvnw $MAVEN_ARGS test-compile jacoco:prepare-agent-integration failsafe:integration-test failsafe:verify -DfailIfNoTests=true -Dbuild.number=$BUILD_NUMBER'
             }
             post {
                 always {
@@ -93,16 +94,36 @@ pipeline {
         }
 
         stage('SonarQube analysis') {
-            when { expression { false } } // enabled in J2
             steps {
-                echo 'SonarQube analysis with JaCoCo coverage'
+                // withSonarQubeEnv injects the server URL and the analysis token (Jenkins credential
+                // 'sonar-token', masked in the logs). The JaCoCo XML reports of the unit and integration
+                // tests are generated first and sent with the analysis (paths set in pom.xml).
+                withSonarQubeEnv('sonarqube') {
+                    sh '''./mvnw $MAVEN_ARGS jacoco:report jacoco:report-integration \
+                          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+                          -Dsonar.projectVersion=$APP_VERSION'''
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [reportName: 'Coverage - unit tests', reportDir: 'target/site/jacoco',
+                                         reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true,
+                                         allowMissing: true])
+                    publishHTML(target: [reportName: 'Coverage - integration tests', reportDir: 'target/site/jacoco-it',
+                                         reportFiles: 'index.html', keepAll: true, alwaysLinkToLastBuild: true,
+                                         allowMissing: true])
+                }
             }
         }
 
         stage('Quality Gate') {
-            when { expression { false } } // enabled in J2: waitForQualityGate abortPipeline: true
             steps {
-                echo 'Wait for the SonarQube Quality Gate'
+                // SonarQube computes the gate in the background and calls Jenkins back through its
+                // webhook (/sonarqube-webhook/). A failed gate aborts the pipeline: nothing is
+                // packaged, published or deployed.
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
             }
         }
 
