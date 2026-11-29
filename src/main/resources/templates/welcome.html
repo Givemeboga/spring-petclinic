@@ -3,53 +3,157 @@
 <html lang="en" xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::content},'home')}">
 
 <body>
-  <th:block th:fragment="content">
+  <th:block th:fragment="content" th:with="hour=${now.hour}">
 
-    <div class="page-header">
+    <section class="hero" aria-labelledby="welcome-title">
       <div>
-        <h1 th:text="#{welcome}">Welcome</h1>
-        <p class="page-header__lead" th:text="#{welcome.lead}">Search for an owner or start a frequent task.</p>
-      </div>
-    </div>
+        <p class="eyebrow">
+          <time th:datetime="${#temporals.format(now, 'yyyy-MM-dd')}"
+            th:text="${#temporals.format(now, 'EEEE d MMMM')}">Monday 1 January</time>
+        </p>
+        <h1 id="welcome-title"
+          th:text="${hour < 12} ? #{greeting.morning} : (${hour < 18} ? #{greeting.afternoon} : #{greeting.evening})">
+          Good morning</h1>
+        <p class="hero__lead" th:text="#{welcome.lead}">Here is the clinic at a glance. Who are we seeing today?</p>
 
-    <form th:action="@{/owners}" method="get" class="search-form" id="quick-search-form" role="search">
-      <label for="quick-last-name" class="form-label" th:text="#{lastName}">Last name</label>
-      <div class="search-form__row">
-        <input class="form-control" type="text" id="quick-last-name" name="lastName" maxlength="80"
-          autocomplete="off" />
-        <button type="submit" class="btn btn-primary">
-          <span class="bi bi-search" aria-hidden="true"></span>
-          <span th:text="#{findOwner}">Find Owner</span>
-        </button>
+        <form th:action="@{/owners}" method="get" class="search-form" id="quick-search-form" role="search">
+          <label for="quick-last-name" class="form-label" th:text="#{welcome.searchLabel}">Find an owner by last
+            name</label>
+          <div class="search-form__row">
+            <span class="bi bi-search" aria-hidden="true"></span>
+            <input class="form-control" type="text" id="quick-last-name" name="lastName" maxlength="80"
+              autocomplete="off" th:placeholder="#{welcome.searchPlaceholder}" />
+            <button type="submit" class="btn btn-primary">
+              <span class="bi bi-arrow-right" aria-hidden="true"></span>
+              <span class="btn-label" th:text="#{findOwner}">Find Owner</span>
+            </button>
+          </div>
+        </form>
       </div>
-    </form>
-
-    <section aria-labelledby="shortcuts-title">
-      <h2 id="shortcuts-title" class="section-title" th:text="#{welcome.shortcuts}">Frequent tasks</h2>
-      <ul class="shortcut-list">
-        <li>
-          <a class="shortcut" th:href="@{/owners/find}">
-            <span class="bi bi-search shortcut__icon" aria-hidden="true"></span>
-            <span class="shortcut__title" th:text="#{findOwners}">Find Owners</span>
-            <span class="shortcut__text" th:text="#{welcome.findOwners}">Look up an owner.</span>
-          </a>
-        </li>
-        <li>
-          <a class="shortcut" th:href="@{/owners/new}">
-            <span class="bi bi-person-plus shortcut__icon" aria-hidden="true"></span>
-            <span class="shortcut__title" th:text="#{addOwner}">Add Owner</span>
-            <span class="shortcut__text" th:text="#{welcome.addOwner}">Register a new owner.</span>
-          </a>
-        </li>
-        <li>
-          <a class="shortcut" th:href="@{/vets.html}">
-            <span class="bi bi-heart-pulse shortcut__icon" aria-hidden="true"></span>
-            <span class="shortcut__title" th:text="#{vets}">Veterinarians</span>
-            <span class="shortcut__text" th:text="#{welcome.vets}">See the veterinarians.</span>
-          </a>
-        </li>
-      </ul>
+      <img class="hero__art" th:src="@{/resources/images/illustrations/friends.svg}" alt="" width="280"
+        height="200">
     </section>
+
+    <h2 class="visually-hidden" th:text="#{glance.title}">Clinic at a glance</h2>
+    <ul class="glance">
+      <li class="glance__item">
+        <span class="icon-chip tone-peach" aria-hidden="true"><span class="bi bi-people"></span></span>
+        <span>
+          <span class="glance__value display-number" th:text="${ownerCount}">10</span>
+          <span class="glance__label" th:text="#{glance.owners}">Owners</span>
+        </span>
+      </li>
+      <li class="glance__item">
+        <span class="icon-chip tone-butter" aria-hidden="true">
+          <svg class="pc-icon" aria-hidden="true" focusable="false"><use th:href="@{/resources/images/pets.svg} + '#paw'"></use></svg>
+        </span>
+        <span>
+          <span class="glance__value display-number" th:text="${petCount}">13</span>
+          <span class="glance__label" th:text="#{glance.pets}">Pets in our care</span>
+        </span>
+      </li>
+      <li class="glance__item">
+        <span class="icon-chip tone-mint" aria-hidden="true"><span class="bi bi-calendar-heart"></span></span>
+        <span>
+          <span class="glance__value display-number" th:text="${visitCount}">4</span>
+          <span class="glance__label" th:text="#{glance.visits}">Visits recorded</span>
+        </span>
+      </li>
+      <li class="glance__item">
+        <span class="icon-chip tone-sky" aria-hidden="true"><span class="bi bi-heart-pulse"></span></span>
+        <span>
+          <span class="glance__value display-number" th:text="${vetCount}">6</span>
+          <span class="glance__label" th:text="#{glance.vets}">Veterinarians</span>
+        </span>
+      </li>
+    </ul>
+
+    <div class="dashboard-grid">
+
+      <section class="app-card" aria-labelledby="recent-visits-title">
+        <div class="app-card__header">
+          <h2 id="recent-visits-title" th:text="#{recentVisits}">Latest visits</h2>
+        </div>
+
+        <ol th:unless="${#lists.isEmpty(recentVisits)}" class="visit-feed">
+          <li th:each="visit : ${recentVisits}" class="visit-feed__item">
+            <span th:replace="~{fragments/pet :: tile (${visit.petType}, 'base')}"></span>
+            <div class="visit-feed__body">
+              <p class="visit-feed__title">
+                <span th:text="${visit.petName}">Leo</span>
+                <a class="visit-feed__owner" th:href="@{/owners/{id}(id=${visit.ownerId})}"
+                  th:text="${visit.ownerFirstName + ' ' + visit.ownerLastName}">George Franklin</a>
+              </p>
+              <p class="visit-feed__text" th:text="${visit.description}">rabies shot</p>
+            </div>
+            <time class="visit-feed__date" th:datetime="${visit.date}"
+              th:text="${#temporals.format(visit.date, 'd MMM yyyy')}">4 Jan 2013</time>
+          </li>
+        </ol>
+
+        <div th:if="${#lists.isEmpty(recentVisits)}" class="empty-state empty-state--quiet">
+          <img class="empty-state__art" th:src="@{/resources/images/illustrations/napping-cat.svg}" alt=""
+            width="136" height="78">
+          <p class="mb-0" th:text="#{recentVisits.empty}">No visits yet. The waiting room is quiet for now.</p>
+        </div>
+      </section>
+
+      <div class="dashboard-side">
+        <section class="app-card" aria-labelledby="quick-actions-title">
+          <div class="app-card__header">
+            <h2 id="quick-actions-title" th:text="#{quickActions}">Quick actions</h2>
+          </div>
+          <ul class="action-list">
+            <li>
+              <a class="action-row" th:href="@{/owners/new}">
+                <span class="icon-chip tone-peach" aria-hidden="true"><span class="bi bi-person-plus"></span></span>
+                <span>
+                  <span class="action-row__title" th:text="#{addOwner}">Add Owner</span>
+                  <span class="action-row__text" th:text="#{welcome.addOwner}">Register a new owner.</span>
+                </span>
+                <span class="bi bi-chevron-right" aria-hidden="true"></span>
+              </a>
+            </li>
+            <li>
+              <a class="action-row" th:href="@{/owners}">
+                <span class="icon-chip tone-butter" aria-hidden="true"><span class="bi bi-journal-text"></span></span>
+                <span>
+                  <span class="action-row__title" th:text="#{browseOwners}">Browse all owners</span>
+                  <span class="action-row__text" th:text="#{welcome.findOwners}">Look up an owner.</span>
+                </span>
+                <span class="bi bi-chevron-right" aria-hidden="true"></span>
+              </a>
+            </li>
+            <li>
+              <a class="action-row" th:href="@{/vets.html}">
+                <span class="icon-chip tone-sky" aria-hidden="true"><span class="bi bi-heart-pulse"></span></span>
+                <span>
+                  <span class="action-row__title" th:text="#{vets}">Veterinarians</span>
+                  <span class="action-row__text" th:text="#{welcome.vets}">Meet the team.</span>
+                </span>
+                <span class="bi bi-chevron-right" aria-hidden="true"></span>
+              </a>
+            </li>
+          </ul>
+        </section>
+
+        <section class="app-card" aria-labelledby="species-title">
+          <div class="app-card__header">
+            <h2 id="species-title" th:text="#{speciesTitle}">Patients by type</h2>
+          </div>
+          <ul th:unless="${#lists.isEmpty(petsByType)}" class="species-bars">
+            <li th:each="entry : ${petsByType}" class="species-bars__row" th:data-species="${entry.type}">
+              <span th:replace="~{fragments/pet :: chip (${entry.type})}"></span>
+              <meter min="0" th:max="${petCount}" th:value="${entry.count}" aria-hidden="true"></meter>
+              <span class="species-bars__count tabular" th:text="${entry.count}">4</span>
+            </li>
+          </ul>
+          <p th:if="${#lists.isEmpty(petsByType)}" class="pet-card__empty" th:text="#{species.empty}">No pets
+            registered yet.</p>
+        </section>
+      </div>
+
+    </div>
 
   </th:block>
 </body>

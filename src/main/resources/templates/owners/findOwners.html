@@ -23,17 +23,26 @@
     <div id="lastNameGroup">
       <label for="lastName" class="form-label" th:text="#{lastName}">Last name</label>
       <div class="search-form__row">
-        <input class="form-control" th:field="*{lastName}" maxlength="80" autocomplete="off" />
+        <span class="bi bi-search" aria-hidden="true"></span>
+        <input class="form-control" th:field="*{lastName}" maxlength="80" autocomplete="off"
+          th:placeholder="#{welcome.searchPlaceholder}" />
         <button type="submit" class="btn btn-primary">
-          <span class="bi bi-search" aria-hidden="true"></span>
-          <span th:text="#{findOwner}">Find Owner</span>
+          <span class="bi bi-arrow-right" aria-hidden="true"></span>
+          <span class="btn-label" th:text="#{findOwner}">Find Owner</span>
         </button>
       </div>
+      <a class="find-owners__browse" th:href="@{/owners}">
+        <span class="bi bi-journal-text" aria-hidden="true"></span>
+        <span th:text="#{browseOwners}">Browse all owners</span>
+      </a>
     </div>
 
-    <section th:if="${#fields.hasErrors('lastName')}" class="empty-state mt-5" aria-labelledby="not-found-title">
-      <span class="bi bi-inbox empty-state__icon" aria-hidden="true"></span>
-      <h2 class="empty-state__title" id="not-found-title" th:text="#{owners.notFound(*{lastName})}">No owners found</h2>
+    <section th:if="${#fields.hasErrors('lastName')}" class="empty-state find-owners__tips mt-5"
+      aria-labelledby="not-found-title">
+      <img class="empty-state__art" th:src="@{/resources/images/illustrations/paw-trail.svg}" alt="" width="136"
+        height="90">
+      <h2 class="empty-state__title" id="not-found-title" th:text="#{owners.notFound(*{lastName})}">No owners
+        found</h2>
       <p th:text="#{owners.notFound.hint}">Check the spelling, or register them as a new owner.</p>
       <a class="btn btn-primary" th:href="@{/owners/new}">
         <span class="bi bi-person-plus" aria-hidden="true"></span>

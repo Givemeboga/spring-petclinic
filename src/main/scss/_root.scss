@@ -4,6 +4,7 @@
   --pc-color-primary-hover: #{$pc-primary-hover};
   --pc-color-primary-subtle: #{$pc-primary-subtle};
   --pc-color-accent: #{$pc-accent};
+  --pc-color-accent-ink: #{$pc-accent-ink};
   --pc-color-text: #{$pc-text};
   --pc-color-text-muted: #{$pc-text-muted};
   --pc-color-border: #{$pc-border};
@@ -11,6 +12,7 @@
   --pc-color-bg: #{$pc-bg-page};
   --pc-color-surface: #{$pc-bg-surface};
   --pc-color-surface-muted: #{$pc-bg-muted};
+  --pc-color-surface-sunken: #{$pc-bg-sunken};
   --pc-color-on-primary: #{$pc-on-primary};
   --pc-color-success: #{$pc-success};
   --pc-color-success-subtle: #{$pc-success-subtle};
@@ -21,8 +23,15 @@
   --pc-color-info: #{$pc-info};
   --pc-color-info-subtle: #{$pc-info-subtle};
 
+  @each $name, $pair in $pc-pastels {
+    --pc-pastel-#{$name}: #{nth($pair, 1)};
+    --pc-pastel-#{$name}-ink: #{nth($pair, 2)};
+  }
+
   --pc-font-family: #{$pc-font-family};
+  --pc-font-family-display: #{$pc-font-family-display};
   --pc-font-size-display: #{$pc-font-size-display-sm};
+  --pc-font-size-display-lg: #{$pc-font-size-display-sm};
   --pc-font-size-heading: #{$pc-font-size-heading};
   --pc-font-size-subheading: #{$pc-font-size-subheading};
   --pc-font-size-body: #{$pc-font-size-body};
@@ -32,10 +41,12 @@
   --pc-font-weight-regular: #{$pc-font-weight-regular};
   --pc-font-weight-semibold: #{$pc-font-weight-semibold};
   --pc-font-weight-bold: #{$pc-font-weight-bold};
+  --pc-font-weight-display: #{$pc-font-weight-display};
   --pc-line-height-display: #{$pc-line-height-display};
   --pc-line-height-heading: #{$pc-line-height-heading};
   --pc-line-height-body: #{$pc-line-height-body};
   --pc-line-height-label: #{$pc-line-height-label};
+  --pc-letter-spacing-display: #{$pc-letter-spacing-display};
   --pc-letter-spacing-caption: #{$pc-letter-spacing-caption};
 
   --pc-space-1: #{$pc-space-1};
@@ -49,6 +60,7 @@
   --pc-radius-sm: #{$pc-radius-sm};
   --pc-radius-base: #{$pc-radius-base};
   --pc-radius-lg: #{$pc-radius-lg};
+  --pc-radius-pill: #{$pc-radius-pill};
 
   --pc-border-width: #{$pc-border-width};
   --pc-indicator-width: #{$pc-indicator-width};
@@ -58,13 +70,63 @@
   --pc-shadow-sm: #{$pc-shadow-sm};
   --pc-shadow-md: #{$pc-shadow-md};
 
+  --pc-sidebar-width: #{$pc-sidebar-width};
+  --pc-content-max: #{$pc-content-max};
   --pc-form-max: #{$pc-form-max};
   --pc-control-height: #{$pc-control-height};
   --pc-stack-label-width: #{$pc-stack-label-width};
-  --pc-icon-size-empty: #{$pc-icon-size-empty};
+  --pc-icon-chip: #{$pc-icon-chip};
+  --pc-icon-chip-lg: #{$pc-icon-chip-lg};
+  --pc-avatar: #{$pc-avatar};
+  --pc-avatar-lg: #{$pc-avatar-lg};
   --pc-transition-fast: #{$pc-transition-fast};
+  --pc-transition-lift: #{$pc-transition-lift};
+
+  // Component sizes, data marks and motion offsets.
+  --pc-font-size-title: #{$pc-font-size-title};
+  --pc-font-size-lead: #{$pc-font-size-lead};
+  --pc-font-size-stat: #{$pc-font-size-stat};
+  --pc-font-size-brand: #{$pc-font-size-brand};
+  --pc-letter-spacing-initials: #{$pc-letter-spacing-initials};
+  --pc-chip-padding-y: #{$pc-chip-padding-y};
+  --pc-radius-md: #{$pc-radius-md};
+  --pc-shadow-button: #{$pc-shadow-button};
+  --pc-control-height-sm: #{$pc-control-height-sm};
+  --pc-control-height-xs: #{$pc-control-height-xs};
+  --pc-control-height-search: #{$pc-control-height-search};
+  --pc-viewport-height: #{$pc-viewport-height};
+  --pc-topbar-height: #{$pc-topbar-height};
+  --pc-measure-sm: #{$pc-measure-sm};
+  --pc-measure-md: #{$pc-measure-md};
+  --pc-measure-lg: #{$pc-measure-lg};
+  --pc-hero-aside: #{$pc-hero-aside};
+  --pc-hero-aside-lg: #{$pc-hero-aside-lg};
+  --pc-detail-min: #{$pc-detail-min};
+  --pc-choice-tile: #{$pc-choice-tile};
+  --pc-brand-mark: #{$pc-brand-mark};
+  --pc-icon-inline: #{$pc-icon-inline};
+  --pc-icon-inline-offset: #{$pc-icon-inline-offset};
+  --pc-icon-stroke: #{$pc-icon-stroke};
+  --pc-icon-sm: #{$pc-icon-sm};
+  --pc-icon-md: #{$pc-icon-md};
+  --pc-icon-lg: #{$pc-icon-lg};
+  --pc-icon-xl: #{$pc-icon-xl};
+  --pc-illustration-xs: #{$pc-illustration-xs};
+  --pc-illustration-sm: #{$pc-illustration-sm};
+  --pc-illustration-md: #{$pc-illustration-md};
+  --pc-bar-height: #{$pc-bar-height};
+  --pc-bar-label-width: #{$pc-bar-label-width};
+  --pc-bar-count-width: #{$pc-bar-count-width};
+  --pc-timeline-line: #{$pc-timeline-line};
+  --pc-timeline-dot: #{$pc-timeline-dot};
+  --pc-timeline-dot-top: #{$pc-timeline-dot-top};
+  --pc-lift-sm: #{$pc-lift-sm};
+  --pc-lift-md: #{$pc-lift-md};
+  --pc-nudge: #{$pc-nudge};
+  --pc-wiggle: #{$pc-wiggle};
 
   @include media-breakpoint-up(sm) {
     --pc-font-size-display: #{$pc-font-size-display};
+    --pc-font-size-display-lg: #{$pc-font-size-display-lg};
   }
 }

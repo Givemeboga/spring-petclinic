@@ -28,12 +28,15 @@ $body-color: $pc-text;
 $body-secondary-color: $pc-text-muted;
 $link-color: $pc-primary;
 $link-hover-color: $pc-primary-hover;
+$link-decoration: none;
+$link-hover-decoration: underline;
 $border-color: $pc-border;
 $border-width: $pc-border-width;
 
 $border-radius-sm: $pc-radius-sm;
 $border-radius: $pc-radius-base;
 $border-radius-lg: $pc-radius-lg;
+$border-radius-pill: $pc-radius-pill;
 
 $box-shadow-sm: $pc-shadow-sm;
 $box-shadow: $pc-shadow-md;
@@ -65,30 +68,28 @@ $spacers: (
   7: $pc-space-7
 );
 
-// Layout
-$container-max-widths: (
-  sm: 540px,
-  md: 720px,
-  lg: 960px,
-  xl: $pc-container-max
-);
-
 // Focus ring used by Bootstrap form controls
 $focus-ring-width: $pc-focus-ring-width;
-$focus-ring-opacity: 0.35;
-$focus-ring-color: rgba($pc-primary, 0.35);
+$focus-ring-opacity: 0.3;
+$focus-ring-color: rgba($pc-primary, 0.3);
 
 // Buttons and inputs
 $input-btn-padding-y: $pc-space-2;
 $input-btn-padding-x: $pc-space-4;
+$btn-padding-x: 1.125rem;
 $btn-font-weight: $pc-font-weight-semibold;
 $btn-white-space: nowrap;
 $btn-font-size: $pc-font-size-label;
+$btn-border-radius: $pc-radius-pill;
+$btn-border-radius-sm: $pc-radius-pill;
+$btn-border-radius-lg: $pc-radius-pill;
 $input-bg: $pc-bg-surface;
 $input-color: $pc-text;
 $input-border-color: $pc-border-strong;
+$input-border-radius: $pc-radius-base;
 $input-focus-border-color: $pc-primary;
 $input-placeholder-color: $pc-text-muted;
+$form-select-border-radius: $pc-radius-base;
 $form-label-font-size: $pc-font-size-label;
 $form-label-font-weight: $pc-font-weight-semibold;
 $form-label-margin-bottom: $pc-space-2;
@@ -106,26 +107,10 @@ $table-cell-padding-x: $pc-space-4;
 $table-hover-bg: $pc-bg-page;
 $table-th-font-weight: $pc-font-weight-semibold;
 
-// Cards
-$card-bg: $pc-bg-surface;
-$card-border-color: $pc-border;
-$card-border-radius: $pc-radius-lg;
-$card-spacer-y: $pc-space-5;
-$card-spacer-x: $pc-space-5;
-$card-box-shadow: $pc-shadow-sm;
-
 // Alerts
 $alert-padding-y: $pc-space-3;
 $alert-padding-x: $pc-space-4;
 $alert-border-radius: $pc-radius-base;
-
-// Badges
-$badge-font-size: $pc-font-size-caption;
-$badge-font-weight: $pc-font-weight-semibold;
-$badge-color: $pc-text;
-$badge-padding-y: $pc-space-1;
-$badge-padding-x: $pc-space-2;
-$badge-border-radius: $pc-radius-sm;
 
 // Pagination
 $pagination-color: $pc-primary;
@@ -139,14 +124,11 @@ $pagination-active-border-color: $pc-primary;
 $pagination-disabled-color: $pc-text-muted;
 $pagination-disabled-bg: $pc-bg-muted;
 $pagination-disabled-border-color: $pc-border;
+$pagination-border-radius: $pc-radius-pill;
 
-// Navbar
-$navbar-padding-y: $pc-space-2;
-$navbar-nav-link-padding-x: $pc-space-3;
-$navbar-light-color: $pc-text-muted;
-$navbar-light-hover-color: $pc-text;
-$navbar-light-active-color: $pc-primary;
-$navbar-light-brand-color: $pc-text;
-$navbar-light-brand-hover-color: $pc-text;
-$navbar-toggler-padding-y: $pc-space-2;
-$navbar-toggler-padding-x: $pc-space-2;
+// Offcanvas (the sidebar below 992 px)
+$offcanvas-horizontal-width: $pc-sidebar-width + 2rem;
+$offcanvas-bg-color: $pc-bg-muted;
+$offcanvas-border-color: $pc-border;
+$offcanvas-padding-x: $pc-space-4;
+$offcanvas-padding-y: $pc-space-4;

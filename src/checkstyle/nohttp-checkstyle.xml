@@ -3,8 +3,9 @@
 		"-//Puppy Crawl//DTD Check Configuration 1.2//EN"
 		"https://checkstyle.org/dtds/configuration_1_2.dtd">
 <module name="com.puppycrawl.tools.checkstyle.Checker">
-	<!-- nohttp-allowlist.lines: exact URLs allowed over plain HTTP. Only in-cluster traffic that never
-	     leaves Kubernetes (Grafana -> Prometheus); everything else must use https. -->
+	<!-- nohttp-allowlist.lines: exact URLs allowed over plain HTTP. In-cluster traffic that never
+	     leaves Kubernetes (Grafana -> Prometheus) and the canonical URL quoted verbatim in the
+	     Fraunces font licence; everything else must use https. -->
 	<module name="io.spring.nohttp.checkstyle.check.NoHttpCheck">
 		<property name="allowlistFileName" value="${config_loc}/nohttp-allowlist.lines"/>
 	</module>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+
+<html lang="en" xmlns:th="https://www.thymeleaf.org">
+
+<body>
+  <!-- Pet type icon from the sprite; unknown types get the paw. Colors come from [data-species]. -->
+  <svg th:fragment="icon (type)" class="pc-icon" aria-hidden="true" focusable="false"
+    th:with="symbol=${ {'cat','dog','bird','hamster','lizard','snake'}.contains(type) ? type : 'paw' }">
+    <use th:href="@{/resources/images/pets.svg} + '#' + ${symbol}"></use>
+  </svg>
+
+  <!-- Pet type chip: icon and type name on the type's pastel. -->
+  <span th:fragment="chip (type)" class="chip" th:data-species="${type}">
+    <svg th:replace="~{::icon (${type})}"></svg>
+    <span th:text="${type}">cat</span>
+  </span>
+
+  <!-- Pet type tile: the icon on the type's pastel. -->
+  <span th:fragment="tile (type, size)" class="icon-chip" th:classappend="${size == 'lg'} ? 'icon-chip--lg'"
+    th:data-species="${type}">
+    <svg th:replace="~{::icon (${type})}"></svg>
+  </span>
+</body>
+
+</html>

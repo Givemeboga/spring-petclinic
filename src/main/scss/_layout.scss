@@ -1,79 +1,239 @@
-// Application frame: header and navbar, main area, footer, page header.
+// Application frame: sidebar (off-canvas below 992 px), top bar on small screens,
+// main column, footer, page header.
 
-.app-header {
-  background-color: var(--pc-color-surface);
-  border-bottom: var(--pc-border-width) solid var(--pc-color-border);
-  box-shadow: var(--pc-shadow-sm);
-}
-
+// Brand: apricot paw tile + name set in the display face.
 .app-brand {
   display: inline-flex;
-  gap: var(--pc-space-2);
+  gap: var(--pc-space-3);
   align-items: center;
-  font-size: var(--pc-font-size-subheading);
-  font-weight: var(--pc-font-weight-bold);
+  font-family: var(--pc-font-family-display);
+  font-size: var(--pc-font-size-brand);
+  font-weight: var(--pc-font-weight-display);
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  color: var(--pc-color-text);
+  text-decoration: none;
   border-radius: var(--pc-radius-base);
+
+  &:hover {
+    color: var(--pc-color-text);
+    text-decoration: none;
+  }
 }
 
 .app-brand__mark {
-  color: var(--pc-color-accent);
-}
-
-.app-nav .nav-link {
-  display: flex;
-  gap: var(--pc-space-2);
-  align-items: center;
-  font-size: var(--pc-font-size-label);
-  font-weight: var(--pc-font-weight-semibold);
+  display: inline-grid;
+  place-items: center;
+  width: var(--pc-brand-mark);
+  height: var(--pc-brand-mark);
+  color: var(--pc-color-text);
+  background-color: var(--pc-color-accent);
   border-radius: var(--pc-radius-base);
 
-  &.active {
-    color: var(--pc-color-primary);
-    background-color: var(--pc-color-primary-subtle);
-    box-shadow: inset var(--pc-indicator-width) 0 0 var(--pc-color-primary);
+  .pc-icon {
+    width: var(--pc-icon-md);
+    height: var(--pc-icon-md);
+    fill: currentcolor;
+    stroke: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-brand__mark {
+    transition: transform var(--pc-transition-lift);
+  }
+
+  .app-brand:hover .app-brand__mark {
+    transform: rotate(var(--pc-wiggle));
+  }
+}
+
+// Top bar: only below 992 px, where the sidebar becomes an off-canvas panel.
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: $zindex-sticky;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pc-space-3) var(--pc-space-4);
+  background-color: var(--pc-color-surface-muted);
+  border-bottom: var(--pc-border-width) solid var(--pc-color-border);
+
+  @include media-breakpoint-up(lg) {
+    display: none;
+  }
+}
+
+.app-topbar__menu {
+  display: inline-grid;
+  place-items: center;
+  width: var(--pc-control-height);
+  height: var(--pc-control-height);
+  font-size: var(--pc-font-size-heading);
+  color: var(--pc-color-text);
+  background-color: var(--pc-color-surface);
+  border: var(--pc-border-width) solid var(--pc-color-border);
+  border-radius: var(--pc-radius-pill);
+
+  &:hover {
+    border-color: var(--pc-color-border-strong);
+  }
+}
+
+// Sidebar
+@include media-breakpoint-up(lg) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: var(--pc-sidebar-width) minmax(0, 1fr);
+    min-height: var(--pc-viewport-height);
+  }
+
+  .app-sidebar {
+    background-color: var(--pc-color-surface-muted);
+    border-right: var(--pc-border-width) solid var(--pc-color-border);
+  }
+
+  .app-sidebar__panel {
+    position: sticky;
+    top: 0;
+    max-height: var(--pc-viewport-height);
+    overflow-y: auto;
+  }
+}
+
+.app-sidebar__panel .offcanvas-header {
+  border-bottom: var(--pc-border-width) solid var(--pc-color-border);
+}
+
+.app-sidebar .app-sidebar__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pc-space-5);
+
+  @include media-breakpoint-up(lg) {
+    min-height: var(--pc-viewport-height);
+    padding: var(--pc-space-5) var(--pc-space-4);
+  }
+}
+
+.app-sidebar__brand {
+  padding-inline: var(--pc-space-2);
+}
+
+.app-nav__label {
+  padding-inline: var(--pc-space-3);
+  margin-bottom: var(--pc-space-2);
+}
+
+.app-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pc-space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  .nav-link {
+    display: flex;
+    gap: var(--pc-space-3);
+    align-items: center;
+    min-height: var(--pc-control-height);
+    padding: var(--pc-space-2) var(--pc-space-3);
+    font-weight: var(--pc-font-weight-semibold);
+    color: var(--pc-color-text-muted);
+    border-radius: var(--pc-radius-base);
+
+    .bi {
+      font-size: var(--pc-font-size-subheading);
+    }
+
+    &:hover {
+      color: var(--pc-color-text);
+      text-decoration: none;
+      background-color: var(--pc-color-surface-sunken);
+    }
+
+    &.active {
+      color: var(--pc-color-primary);
+      background-color: var(--pc-color-surface);
+      box-shadow: var(--pc-shadow-sm), inset var(--pc-indicator-width) 0 0 var(--pc-color-primary);
+    }
+  }
+}
+
+.app-sidebar__cta {
+  width: 100%;
+}
+
+.app-sidebar__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pc-space-3);
+  padding-inline: var(--pc-space-2);
+  margin-top: auto;
+}
+
+.app-sidebar__nap {
+  margin: 0;
+  font-size: var(--pc-font-size-caption);
+  color: var(--pc-color-text-muted);
+
+  img {
+    display: block;
+    width: var(--pc-illustration-xs);
+    height: auto;
+    margin-bottom: var(--pc-space-2);
   }
 }
 
 // The "Error" entry only exists for demos: present but quiet.
 .app-nav--demo .nav-link {
+  min-height: var(--pc-control-height-xs);
   font-size: var(--pc-font-size-small);
   font-weight: var(--pc-font-weight-regular);
 }
 
-@include media-breakpoint-down(lg) {
-  .app-header .navbar-collapse {
-    padding-block: var(--pc-space-2);
-  }
+// Main column
+.app-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: var(--pc-viewport-height);
 
-  .app-nav--demo {
-    border-top: var(--pc-border-width) solid var(--pc-color-border);
-    padding-top: var(--pc-space-2);
-    margin-top: var(--pc-space-2);
-  }
-}
-
-@include media-breakpoint-up(lg) {
-  .app-nav {
-    gap: var(--pc-space-1);
-  }
-
-  .app-nav .nav-link.active {
-    box-shadow: inset 0 calc(-1 * var(--pc-indicator-width)) 0 var(--pc-color-primary);
+  @include media-breakpoint-down(lg) {
+    min-height: calc(var(--pc-viewport-height) - var(--pc-topbar-height));
   }
 }
 
 .app-main {
   flex: 1 0 auto;
-  padding-block: var(--pc-space-6) var(--pc-space-7);
+  padding-block: var(--pc-space-5) var(--pc-space-7);
+
+  @include media-breakpoint-up(md) {
+    padding-block: var(--pc-space-6) var(--pc-space-7);
+  }
+}
+
+.app-container {
+  max-width: var(--pc-content-max);
+  padding-inline: var(--pc-space-4);
+  margin-inline: auto;
+
+  @include media-breakpoint-up(md) {
+    padding-inline: var(--pc-space-6);
+  }
 }
 
 .app-footer {
-  padding-block: var(--pc-space-5);
-  font-size: var(--pc-font-size-small);
+  padding-block: var(--pc-space-4);
+  font-size: var(--pc-font-size-caption);
   color: var(--pc-color-text-muted);
   border-top: var(--pc-border-width) solid var(--pc-color-border);
 
   p {
+    display: flex;
+    gap: var(--pc-space-2);
+    align-items: center;
     margin: 0;
   }
 }
@@ -83,7 +243,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--pc-space-4);
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   margin-bottom: var(--pc-space-5);
 
@@ -93,6 +253,7 @@
 }
 
 .page-header__lead {
+  max-width: var(--pc-measure-lg);
   margin: var(--pc-space-2) 0 0;
   color: var(--pc-color-text-muted);
 }

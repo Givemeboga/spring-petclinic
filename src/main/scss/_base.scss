@@ -1,4 +1,4 @@
-// Self-hosted font, base typography and global focus style.
+// Self-hosted fonts, base typography and global focus style.
 
 @font-face {
   font-family: "Atkinson Hyperlegible Next";
@@ -8,26 +8,45 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Fraunces";
+  src: url("../fonts/fraunces-variable.woff2") format("woff2");
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
+  min-height: var(--pc-viewport-height);
   font-family: var(--pc-font-family);
   font-size: var(--pc-font-size-body);
   line-height: var(--pc-line-height-body);
   color: var(--pc-color-text);
   background-color: var(--pc-color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+// Display face: Fraunces with its "soft" axis fully on, for titles and numbers only.
+%pc-display {
+  font-family: var(--pc-font-family-display);
+  font-weight: var(--pc-font-weight-display);
+  font-variation-settings: "SOFT" 100, "WONK" 0;
+  font-optical-sizing: auto;
+  letter-spacing: var(--pc-letter-spacing-display);
 }
 
 h1,
 .h1 {
+  @extend %pc-display;
+
   font-size: var(--pc-font-size-display);
-  font-weight: var(--pc-font-weight-bold);
   line-height: var(--pc-line-height-display);
 }
 
 h2,
 .h2 {
+  @extend %pc-display;
+
   font-size: var(--pc-font-size-heading);
   line-height: var(--pc-line-height-heading);
 }
@@ -35,7 +54,14 @@ h2,
 h3,
 .h3 {
   font-size: var(--pc-font-size-subheading);
+  font-weight: var(--pc-font-weight-bold);
   line-height: var(--pc-line-height-heading);
+}
+
+.display-number {
+  @extend %pc-display;
+
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 // Dates, phone numbers and page numbers line up in columns.
@@ -44,11 +70,19 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
+.eyebrow {
+  margin: 0 0 var(--pc-space-1);
+  font-size: var(--pc-font-size-caption);
+  font-weight: var(--pc-font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--pc-letter-spacing-caption);
+  color: var(--pc-color-text-muted);
+}
+
 // One visible focus indicator for every interactive element.
 :focus-visible,
 .btn:focus-visible,
 .nav-link:focus-visible,
-.navbar-brand:focus-visible,
 .navbar-toggler:focus-visible,
 .page-link:focus-visible,
 .btn-close:focus-visible {
@@ -57,22 +91,40 @@ time {
   box-shadow: none;
 }
 
+// Containers that only receive focus programmatically (skip link target, opened drawer).
+[tabindex="-1"]:focus {
+  outline: 0;
+}
+
 .skip-link {
   position: absolute;
   top: var(--pc-space-2);
   left: var(--pc-space-2);
-  z-index: $zindex-fixed + 1;
+  z-index: $zindex-offcanvas + 10;
   padding: var(--pc-space-2) var(--pc-space-4);
   font-weight: var(--pc-font-weight-semibold);
   color: var(--pc-color-on-primary);
   background-color: var(--pc-color-primary);
-  border-radius: var(--pc-radius-base);
+  border-radius: var(--pc-radius-pill);
   transform: translateY(-200%);
 
   &:focus {
     color: var(--pc-color-on-primary);
     transform: none;
   }
+}
+
+// Inline SVG icons from the pet sprite: sized by font-size, colored by currentcolor.
+.pc-icon {
+  flex: 0 0 auto;
+  width: var(--pc-icon-inline);
+  height: var(--pc-icon-inline);
+  vertical-align: var(--pc-icon-inline-offset);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--pc-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -85,6 +137,8 @@ time {
     transition:
       color var(--pc-transition-fast),
       background-color var(--pc-transition-fast),
-      border-color var(--pc-transition-fast);
+      border-color var(--pc-transition-fast),
+      box-shadow var(--pc-transition-fast),
+      transform var(--pc-transition-lift);
   }
 }

@@ -6,8 +6,10 @@
   <th:block th:fragment="content">
 
     <section class="app-card error-panel" aria-labelledby="error-title">
-      <span class="bi bi-exclamation-circle error-panel__icon" aria-hidden="true"></span>
+      <img class="error-panel__art" th:src="@{/resources/images/illustrations/yarn.svg}" alt="" width="176"
+        height="117">
       <h1 id="error-title" th:text="#{somethingHappened}">Something happened...</h1>
+      <p class="mb-1" th:text="#{error.lead}">We got a little tangled up on our side.</p>
 
       <p class="error-panel__status" th:switch="${status}">
         <span th:case="404" th:text="#{error.404}">The requested page was not found.</span>

@@ -6,7 +6,10 @@
   <th:block th:fragment="content">
 
     <div class="page-header">
-      <h1 th:text="#{vets}">Veterinarians</h1>
+      <div>
+        <h1 th:text="#{vets}">Veterinarians</h1>
+        <p class="page-header__lead" th:text="#{vets.lead}">The people who look after our patients.</p>
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -19,12 +22,19 @@
         </thead>
         <tbody>
           <tr th:each="vet : ${listVets}">
-            <td th:data-label="#{name}" class="app-table__strong" th:text="${vet.firstName + ' ' + vet.lastName}">Name</td>
+            <td th:data-label="#{name}" class="app-table__lead">
+              <span class="person">
+                <span th:replace="~{fragments/person :: avatar (${vet.firstName}, ${vet.lastName}, ${vet.id}, 'base')}"></span>
+                <span class="person__name" th:text="${vet.firstName + ' ' + vet.lastName}">Name</span>
+              </span>
+            </td>
             <td th:data-label="#{specialties}">
-              <ul th:if="${vet.nrOfSpecialties > 0}" class="badge-list">
-                <li th:each="specialty : ${vet.specialties}" class="app-badge" th:text="${specialty.name}">surgery</li>
+              <ul th:if="${vet.nrOfSpecialties > 0}" class="chip-list">
+                <li th:each="specialty : ${vet.specialties}" class="chip chip--plain"
+                  th:data-specialty="${specialty.name}" th:text="${specialty.name}">surgery</li>
               </ul>
-              <span th:if="${vet.nrOfSpecialties == 0}" class="app-table__muted" th:text="#{none}">none</span>
+              <span th:if="${vet.nrOfSpecialties == 0}" class="chip chip--plain tone-sand"
+                th:text="#{vets.general}">General practice</span>
             </td>
           </tr>
         </tbody>

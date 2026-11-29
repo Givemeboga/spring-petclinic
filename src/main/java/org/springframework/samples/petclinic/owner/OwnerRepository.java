@@ -15,11 +15,13 @@
  */
 package org.springframework.samples.petclinic.owner;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 /**
  * Repository class for <code>Owner</code> domain objects. All method names are compliant
@@ -58,5 +60,44 @@ public interface OwnerRepository extends JpaRepository<Owner, Integer> {
 	 * input for id)
 	 */
 	Optional<Owner> findById(Integer id);
+
+	/**
+	 * Count every registered pet, whatever its owner.
+	 * @return the number of pets
+	 */
+	@Query("SELECT COUNT(p) FROM Owner o JOIN o.pets p")
+	long countPets();
+
+	/**
+	 * Count every recorded visit, whatever the pet.
+	 * @return the number of visits
+	 */
+	@Query("SELECT COUNT(v) FROM Owner o JOIN o.pets p JOIN p.visits v")
+	long countVisits();
+
+	/**
+	 * Count the registered pets per pet type, most common type first.
+	 * @return one entry per pet type that has at least one pet
+	 */
+	@Query("""
+			SELECT new org.springframework.samples.petclinic.owner.PetTypeCount(t.name, COUNT(p))
+			FROM Owner o JOIN o.pets p JOIN p.type t
+			GROUP BY t.name
+			ORDER BY COUNT(p) DESC, t.name
+			""")
+	List<PetTypeCount> countPetsByType();
+
+	/**
+	 * Retrieve the most recent visits, newest first, with their pet and owner.
+	 * @param pageable how many visits to return
+	 * @return the latest visits
+	 */
+	@Query("""
+			SELECT new org.springframework.samples.petclinic.owner.RecentVisit(
+				o.id, o.firstName, o.lastName, p.name, t.name, v.date, v.description)
+			FROM Owner o JOIN o.pets p JOIN p.type t JOIN p.visits v
+			ORDER BY v.date DESC, v.id DESC
+			""")
+	List<RecentVisit> findRecentVisits(Pageable pageable);
 
 }
