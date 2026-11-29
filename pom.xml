@@ -22,6 +22,29 @@
     <!-- Important for reproducible builds. Update using e.g. ./mvnw versions:set -DnewVersion=... -->
     <project.build.outputTimestamp>2026-11-28T00:00:00Z</project.build.outputTimestamp>
 
+    <!-- CI properties (E03). Jenkins passes -Dbuild.number=${BUILD_NUMBER}; local builds show
+    "local". The number is written to the jar manifest and to /actuator/info, next to the git
+    commit id, so every artifact can be traced back to its build and commit. -->
+    <build.number>local</build.number>
+
+    <!-- Nexus (E07). Jenkins overrides it with the address inside the Docker network
+    (-Dnexus.url=http://nexus:8081). Credentials never live here: they come from the Maven
+    settings file injected by Jenkins (servers nexus-releases / nexus-snapshots). -->
+    <nexus.url>http://localhost:8081</nexus.url>
+    <versions-maven-plugin.version>2.25.3</versions-maven-plugin.version>
+
+    <!-- SonarQube analysis (E06) -->
+    <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+    <sonar.projectKey>spring-petclinic</sonar.projectKey>
+    <sonar.projectName>Spring PetClinic</sonar.projectName>
+    <!-- Unit and integration test coverage, both produced by JaCoCo -->
+    <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml,${project.build.directory}/site/jacoco-it/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    <!-- petclinic.css is generated from src/main/scss (Bootstrap included): analysing it would only
+    report issues in third-party generated code. The SCSS sources are analysed. -->
+    <sonar.exclusions>src/main/resources/static/resources/css/petclinic.css</sonar.exclusions>
+    <!-- No business logic to cover: Spring Boot entry point and GraalVM native-image hints -->
+    <sonar.coverage.exclusions>**/PetClinicApplication.java,**/PetClinicRuntimeHints.java</sonar.coverage.exclusions>
+
     <!-- Web dependencies -->
     <webjars-bootstrap.version>5.3.9</webjars-bootstrap.version>
     <webjars-font-awesome.version>4.7.0</webjars-font-awesome.version>
@@ -149,6 +172,22 @@
   </dependencies>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <!-- Pinned scanner version: Jenkins runs "./mvnw sonar:sonar" -->
+        <plugin>
+          <groupId>org.sonarsource.scanner.maven</groupId>
+          <artifactId>sonar-maven-plugin</artifactId>
+          <version>${sonar-maven-plugin.version}</version>
+        </plugin>
+        <!-- Pinned: Jenkins sets the release version from the Git tag (versions:set) -->
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>versions-maven-plugin</artifactId>
+          <version>${versions-maven-plugin.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -245,8 +284,54 @@
                 <encoding.reporting>${project.reporting.outputEncoding}</encoding.reporting>
                 <java.source>${java.version}</java.source>
                 <java.target>${java.version}</java.target>
+                <number>${build.number}</number>
               </additionalProperties>
             </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Traceability (E03): version, CI build number and git commit in the jar manifest.
+      git.commit.id.abbrev is set by git-commit-id-maven-plugin during the initialize phase. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Implementation-Version>${project.version}</Implementation-Version>
+              <Build-Number>${build.number}</Build-Number>
+              <Git-Commit>${git.commit.id.abbrev}</Git-Commit>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <!-- Unit tests (E04) run with Surefire (*Test / *Tests).
+      PostgresIntegrationTests is excluded: this project targets MySQL only, and that upstream
+      test starts PostgreSQL through Docker Compose on the fixed host port 5432, which fails on
+      any machine or CI agent where that port is taken. MySQL is covered by Testcontainers
+      (random port) in MySqlIntegrationTests and in our *IT classes. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>**/PostgresIntegrationTests.java</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+      <!-- Integration tests (E05): classes named *IT run with Failsafe, after packaging,
+      against a MySQL Testcontainers database. Surefire keeps running unit tests (*Test /
+      *Tests). Reports are written to target/failsafe-reports, separate from
+      target/surefire-reports. The version comes from the Spring Boot parent. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
           </execution>
         </executions>
       </plugin>
@@ -266,6 +351,20 @@
               <goal>report</goal>
             </goals>
             <phase>prepare-package</phase>
+          </execution>
+          <!-- Coverage of the integration tests (E06): separate data file (jacoco-it.exec) and
+          report (target/site/jacoco-it/), both sent to SonarQube with the unit test report -->
+          <execution>
+            <id>prepare-agent-integration</id>
+            <goals>
+              <goal>prepare-agent-integration</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>report-integration</id>
+            <goals>
+              <goal>report-integration</goal>
+            </goals>
           </execution>
         </executions>
       </plugin>
@@ -295,6 +394,21 @@
       <url>https://www.apache.org/licenses/LICENSE-2.0</url>
     </license>
   </licenses>
+
+  <!-- Publishing (E07): versions ending in -SNAPSHOT go to maven-snapshots, release versions
+  (set from the Git tag by Jenkins) go to maven-releases, which refuses to overwrite a version. -->
+  <distributionManagement>
+    <repository>
+      <id>nexus-releases</id>
+      <name>Nexus releases</name>
+      <url>${nexus.url}/repository/maven-releases/</url>
+    </repository>
+    <snapshotRepository>
+      <id>nexus-snapshots</id>
+      <name>Nexus snapshots</name>
+      <url>${nexus.url}/repository/maven-snapshots/</url>
+    </snapshotRepository>
+  </distributionManagement>
 
   <profiles>
     <profile>

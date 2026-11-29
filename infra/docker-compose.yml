@@ -1,0 +1,194 @@
+# Local CI/CD toolchain for spring-petclinic.
+#
+#   cp infra/.env.example infra/.env     # then fill in the values
+#   docker compose -f infra/docker-compose.yml up -d --build
+#
+# Services:
+#   jenkins         - controller with JDK 17 and the Docker CLI, configured as code -> http://localhost:8085
+#   docker          - Docker-in-Docker daemon used by the pipeline (Testcontainers, image builds).
+#                     Builds never touch the host Docker daemon or its containers.
+#   smee            - relays GitHub webhooks from a smee.io channel to Jenkins
+#   sonarqube       - code quality analysis and Quality Gate                       -> http://localhost:9000
+#   sonarqube-db    - PostgreSQL database of SonarQube
+#   sonarqube-init  - one-shot job: admin password, Quality Gate, webhook, Jenkins token
+#   nexus           - Maven repositories (releases, snapshots) and Docker registry  -> http://localhost:8081
+#   nexus-init      - one-shot job: admin password, no anonymous access, Docker repo, deploy user
+#
+# Each service only receives the variables it needs (no env_file shared by all services).
+# Docker registry (Nexus docker-hosted): localhost:8082 from the host, nexus:8082 in the network.
+
+name: petclinic-ci
+
+services:
+  jenkins:
+    build: ./jenkins
+    image: petclinic-ci/jenkins:2.580.3
+    restart: unless-stopped
+    environment:
+      JENKINS_ADMIN_ID: ${JENKINS_ADMIN_ID}
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD}
+      JENKINS_URL: ${JENKINS_URL}
+      GITHUB_USER: ${GITHUB_USER}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET}
+      SONAR_WEBHOOK_SECRET: ${SONAR_WEBHOOK_SECRET}
+      NEXUS_DEPLOY_PASSWORD: ${NEXUS_DEPLOY_PASSWORD}
+      # Talk to the Docker-in-Docker daemon over TLS
+      DOCKER_HOST: tcp://docker:2376
+      DOCKER_CERT_PATH: /certs/client
+      DOCKER_TLS_VERIFY: "1"
+    ports:
+      - "8085:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - docker-certs-client:/certs/client:ro
+      # Analysis token written by sonarqube-init, read by Configuration as Code
+      - sonarqube-secrets:/run/secrets/sonarqube:ro
+    depends_on:
+      docker:
+        condition: service_started
+      sonarqube-init:
+        condition: service_completed_successfully
+      nexus-init:
+        condition: service_completed_successfully
+    networks:
+      - ci
+
+  docker:
+    image: docker:29.10.1-dind
+    restart: unless-stopped
+    # Required by Docker-in-Docker. The daemon is only reachable from the ci network, with TLS.
+    privileged: true
+    # The Nexus Docker registry is plain HTTP on the local machine. host.docker.internal:8082 is
+    # the same address for this daemon and for Minikube (J3), so the image name is identical
+    # everywhere. Authentication is still required (anonymous access is disabled in Nexus).
+    command: ["--insecure-registry=host.docker.internal:8082"]
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - docker-certs-ca:/certs/ca
+      - docker-certs-client:/certs/client
+      - docker-data:/var/lib/docker
+    networks:
+      ci:
+        aliases:
+          - docker
+
+  smee:
+    build: ./smee
+    image: petclinic-ci/smee:5.0.0
+    restart: unless-stopped
+    environment:
+      SMEE_URL: ${SMEE_URL}
+      # The query string stops smee-client from dropping the trailing slash: Jenkins would
+      # redirect /github-webhook to /github-webhook/ and the redirected request becomes a GET (405).
+      SMEE_TARGET: http://jenkins:8080/github-webhook/?source=smee
+    depends_on:
+      - jenkins
+    networks:
+      - ci
+
+  sonarqube-db:
+    image: postgres:17.12-alpine3.24
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sonarqube
+      POSTGRES_USER: sonarqube
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD}
+    volumes:
+      - sonarqube-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonarqube -d sonarqube"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ci
+
+  sonarqube:
+    image: sonarqube:26.11.0.134175-community
+    restart: unless-stopped
+    # Requires vm.max_map_count >= 262144 in the Docker Desktop VM (see docs/SONARQUBE.md)
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonarqube-db:5432/sonarqube
+      SONAR_JDBC_USERNAME: sonarqube
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD}
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    depends_on:
+      sonarqube-db:
+        condition: service_healthy
+    networks:
+      - ci
+
+  sonarqube-init:
+    image: curlimages/curl:8.23.0
+    restart: "no"
+    # root only to write into the fresh secrets volume; the job just runs curl and exits
+    user: "0:0"
+    entrypoint: ["sh", "/init/init.sh"]
+    environment:
+      SONAR_URL: http://sonarqube:9000
+      SONAR_ADMIN_PASSWORD: ${SONAR_ADMIN_PASSWORD}
+      SONAR_WEBHOOK_SECRET: ${SONAR_WEBHOOK_SECRET}
+      JENKINS_WEBHOOK_URL: http://jenkins:8080/sonarqube-webhook/
+    volumes:
+      - ./sonarqube/init.sh:/init/init.sh:ro
+      - sonarqube-secrets:/secrets
+    depends_on:
+      - sonarqube
+    networks:
+      - ci
+
+  nexus:
+    image: sonatype/nexus3:3.98.3
+    restart: unless-stopped
+    environment:
+      # Bounded memory: Nexus otherwise sizes its heap from the whole Docker Desktop VM
+      INSTALL4J_ADD_VM_PARAMS: "-Xms1g -Xmx1g -XX:MaxDirectMemorySize=1g"
+    ports:
+      - "8081:8081"   # UI and Maven repositories
+      - "8082:8082"   # Docker registry (docker-hosted repository connector)
+    volumes:
+      - nexus-data:/nexus-data
+    networks:
+      - ci
+
+  nexus-init:
+    image: curlimages/curl:8.23.0
+    restart: "no"
+    entrypoint: ["sh", "/init/init.sh"]
+    environment:
+      NEXUS_URL: http://nexus:8081
+      NEXUS_ADMIN_PASSWORD: ${NEXUS_ADMIN_PASSWORD}
+      NEXUS_DEPLOY_PASSWORD: ${NEXUS_DEPLOY_PASSWORD}
+      # Explicit opt-in: true only after reading the Nexus Community Edition EULA
+      NEXUS_ACCEPT_EULA: ${NEXUS_ACCEPT_EULA:-false}
+    volumes:
+      - ./nexus/init.sh:/init/init.sh:ro
+      # read-only: only to read the password Nexus generates at its first start
+      - nexus-data:/nexus-data:ro
+    depends_on:
+      - nexus
+    networks:
+      - ci
+
+volumes:
+  jenkins-home:
+  docker-certs-ca:
+  docker-certs-client:
+  docker-data:
+  sonarqube-db:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-logs:
+  sonarqube-secrets:
+  nexus-data:
+
+networks:
+  ci:
+    name: petclinic-ci

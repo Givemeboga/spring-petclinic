@@ -4,3 +4,12 @@
 
 /gradlew        text eol=lf
 *.bat           text eol=crlf
+
+# Files used inside Linux containers / Jenkins: always LF, even on Windows checkouts
+Jenkinsfile     text eol=lf
+Dockerfile      text eol=lf
+*.sh            text eol=lf
+*.groovy        text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+.env.example    text eol=lf
