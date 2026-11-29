@@ -56,3 +56,6 @@ infra/.env
 
 ### docker-compose secrets (template: .env.example) ###
 /.env
+
+### Database backups (personal data, never committed; see docs/RUNBOOK.md) ###
+/backups/
