@@ -17,7 +17,6 @@ package org.springframework.samples.petclinic.owner;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,6 +38,9 @@ import jakarta.validation.Valid;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
+ * Requests are bound to {@link OwnerForm}, never directly to the {@link Owner} entity
+ * (mass assignment protection, Sonar rule java:S4684).
+ *
  * @author Juergen Hoeller
  * @author Ken Krebs
  * @author Arjen Poutsma
@@ -49,6 +51,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class OwnerController {
 
 	private static final String VIEWS_OWNER_CREATE_OR_UPDATE_FORM = "owners/createOrUpdateOwnerForm";
+
+	private static final String VIEWS_FIND_OWNERS = "owners/findOwners";
+
+	private static final String MODEL_OWNER = "owner";
+
+	private static final String FLASH_ERROR = "error";
+
+	private static final String FLASH_MESSAGE = "message";
+
+	private static final String LAST_NAME = "lastName";
 
 	private final OwnerRepository owners;
 
@@ -61,12 +73,13 @@ class OwnerController {
 		dataBinder.setDisallowedFields("id", "*.id");
 	}
 
-	@ModelAttribute("owner")
-	public Owner findOwner(@PathVariable(name = "ownerId", required = false) Integer ownerId) {
-		return ownerId == null ? new Owner()
-				: this.owners.findById(ownerId)
-					.orElseThrow(() -> new IllegalArgumentException("Owner not found with id: " + ownerId
-							+ ". Please ensure the ID is correct " + "and the owner exists in the database."));
+	/**
+	 * Form backing object: empty for a new owner or a search, filled from the stored
+	 * owner when an owner id is in the URL.
+	 */
+	@ModelAttribute(MODEL_OWNER)
+	public OwnerForm ownerForm(@PathVariable(name = "ownerId", required = false) Integer ownerId) {
+		return ownerId == null ? new OwnerForm() : OwnerForm.from(loadOwner(ownerId));
 	}
 
 	@GetMapping("/owners/new")
@@ -75,27 +88,31 @@ class OwnerController {
 	}
 
 	@PostMapping("/owners/new")
-	public String processCreationForm(@Valid Owner owner, BindingResult result, RedirectAttributes redirectAttributes) {
+	public String processCreationForm(@Valid @ModelAttribute(MODEL_OWNER) OwnerForm form, BindingResult result,
+			RedirectAttributes redirectAttributes) {
 		if (result.hasErrors()) {
-			redirectAttributes.addFlashAttribute("error", "There was an error in creating the owner.");
+			redirectAttributes.addFlashAttribute(FLASH_ERROR, "There was an error in creating the owner.");
 			return VIEWS_OWNER_CREATE_OR_UPDATE_FORM;
 		}
 
+		Owner owner = new Owner();
+		form.applyTo(owner);
 		this.owners.save(owner);
-		redirectAttributes.addFlashAttribute("message", "New Owner Created");
+		redirectAttributes.addFlashAttribute(FLASH_MESSAGE, "New Owner Created");
 		return "redirect:/owners/" + owner.getId();
 	}
 
 	@GetMapping("/owners/find")
 	public String initFindForm() {
-		return "owners/findOwners";
+		return VIEWS_FIND_OWNERS;
 	}
 
 	@GetMapping("/owners")
-	public String processFindForm(@RequestParam(defaultValue = "1") int page, Owner owner, BindingResult result,
-			Model model, RedirectAttributes redirectAttributes) {
+	public String processFindForm(@RequestParam(defaultValue = "1") int page,
+			@ModelAttribute(MODEL_OWNER) OwnerForm search, BindingResult result, Model model,
+			RedirectAttributes redirectAttributes) {
 		// allow parameterless GET request for /owners to return all records
-		String lastName = owner.getLastName();
+		String lastName = search.getLastName();
 		if (lastName == null) {
 			lastName = ""; // empty string signifies broadest possible search
 		}
@@ -108,20 +125,20 @@ class OwnerController {
 		if (page < 1 || page > Math.max(ownersResults.getTotalPages(), 1)) {
 			redirectAttributes.addAttribute("page", 1);
 			if (!lastName.isEmpty()) {
-				redirectAttributes.addAttribute("lastName", lastName);
+				redirectAttributes.addAttribute(LAST_NAME, lastName);
 			}
 			return "redirect:/owners";
 		}
 
 		if (ownersResults.isEmpty()) {
 			// no owners found
-			result.rejectValue("lastName", "notFound", "not found");
-			return "owners/findOwners";
+			result.rejectValue(LAST_NAME, "notFound", "not found");
+			return VIEWS_FIND_OWNERS;
 		}
 
 		if (ownersResults.getTotalElements() == 1) {
 			// 1 owner found
-			owner = ownersResults.iterator().next();
+			Owner owner = ownersResults.iterator().next();
 			return "redirect:/owners/" + owner.getId();
 		}
 
@@ -151,22 +168,26 @@ class OwnerController {
 	}
 
 	@PostMapping("/owners/{ownerId}/edit")
-	public String processUpdateOwnerForm(@Valid Owner owner, BindingResult result, @PathVariable("ownerId") int ownerId,
-			RedirectAttributes redirectAttributes) {
+	public String processUpdateOwnerForm(@Valid @ModelAttribute(MODEL_OWNER) OwnerForm form, BindingResult result,
+			@PathVariable("ownerId") int ownerId, RedirectAttributes redirectAttributes) {
 		if (result.hasErrors()) {
-			redirectAttributes.addFlashAttribute("error", "There was an error in updating the owner.");
+			redirectAttributes.addFlashAttribute(FLASH_ERROR, "There was an error in updating the owner.");
 			return VIEWS_OWNER_CREATE_OR_UPDATE_FORM;
 		}
 
-		if (!Objects.equals(owner.getId(), ownerId)) {
+		// The form id comes from the stored owner (the id parameter is never bound): a
+		// mismatch
+		// means the owner loaded for this request is not the one in the URL.
+		if (!Objects.equals(form.getId(), ownerId)) {
 			result.rejectValue("id", "mismatch", "The owner ID in the form does not match the URL.");
-			redirectAttributes.addFlashAttribute("error", "Owner ID mismatch. Please try again.");
+			redirectAttributes.addFlashAttribute(FLASH_ERROR, "Owner ID mismatch. Please try again.");
 			return "redirect:/owners/{ownerId}/edit";
 		}
 
-		owner.setId(ownerId);
+		Owner owner = loadOwner(ownerId);
+		form.applyTo(owner);
 		this.owners.save(owner);
-		redirectAttributes.addFlashAttribute("message", "Owner Values Updated");
+		redirectAttributes.addFlashAttribute(FLASH_MESSAGE, "Owner Values Updated");
 		return "redirect:/owners/{ownerId}";
 	}
 
@@ -178,11 +199,14 @@ class OwnerController {
 	@GetMapping("/owners/{ownerId}")
 	public ModelAndView showOwner(@PathVariable("ownerId") int ownerId) {
 		ModelAndView mav = new ModelAndView("owners/ownerDetails");
-		Optional<Owner> optionalOwner = this.owners.findById(ownerId);
-		Owner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(
-				"Owner not found with id: " + ownerId + ". Please ensure the ID is correct "));
-		mav.addObject(owner);
+		mav.addObject(MODEL_OWNER, loadOwner(ownerId));
 		return mav;
+	}
+
+	private Owner loadOwner(int ownerId) {
+		return this.owners.findById(ownerId)
+			.orElseThrow(() -> new IllegalArgumentException("Owner not found with id: " + ownerId
+					+ ". Please ensure the ID is correct and the owner exists in the database."));
 	}
 
 }

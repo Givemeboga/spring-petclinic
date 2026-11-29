@@ -16,7 +16,7 @@ Status: `todo` · `in progress` · `review` · `done`
 | T06 | E05 | J1 | Failsafe integration tests `*IT` with Testcontainers MySQL (≥3 scenarios, ≥1 controlled failure) | Member B | done | #2 |
 | T07 | E05 | J1 | Blocking failure demo (`demo/failing-test` branch) | Member B | done | #2 |
 | T08 | E06 | J2 | SonarQube analysis, blocking Quality Gate, JaCoCo coverage | Member C | review | |
-| T09 | E06 | J2 | Fix major Sonar issues, record before/after in `docs/evidence/` | Member C | todo | |
+| T09 | E06 | J2 | Fix major Sonar issues, record before/after in `docs/evidence/` | Member C | review | |
 | T10 | E07 | J2 | Nexus `distributionManagement`, `mvn deploy` from Jenkins, `settings.xml` from Jenkins | Member A | todo | |
 | T11 | E08 | J2 | Multi-stage `Dockerfile`, `.dockerignore`, image tagged version + SHA, push to registry | Member C | todo | |
 | T12 | E08 | J3 | `docker-compose.yml` (app + MySQL) with `.env.example` | Member C | todo | |

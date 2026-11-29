@@ -91,7 +91,7 @@ With the toolchain running:
 | Analysis | Quality Gate | Record |
 |----------|--------------|--------|
 | First analysis, before fixes | **ERROR** (security rating D, 10 issues `java:S4684`) | [evidence/sonar-01-before.md](evidence/sonar-01-before.md) |
-| After fixes | — | `evidence/sonar-02-after.md` (next pull request) |
+| After fixes | **OK** (security A, 0 vulnerabilities, 0 new issues, coverage 95.8 %) | [evidence/sonar-02-after.md](evidence/sonar-02-after.md) |
 
 ## Security choices and limitations
 

@@ -55,14 +55,15 @@ class VisitControllerUnitTest {
 	}
 
 	@Test
-	@DisplayName("Loading the visit form prepares a new visit attached to the requested pet")
+	@DisplayName("Loading the visit form puts the owner and the pet in the model and prepares an empty visit")
 	void loadPetWithVisitPreparesNewVisit() {
 		given(this.owners.findById(OWNER_ID)).willReturn(Optional.of(this.owner));
 		Map<String, Object> model = new HashMap<>();
 
-		Visit visit = this.controller.loadPetWithVisit(OWNER_ID, PET_ID, model);
+		VisitForm form = this.controller.loadPetWithVisit(OWNER_ID, PET_ID, model);
 
-		assertThat(this.pet.getVisits()).contains(visit);
+		assertThat(form.getDate()).isEqualTo(LocalDate.now().plusDays(1));
+		assertThat(form.getDescription()).isNull();
 		assertThat(model).containsEntry("pet", this.pet).containsEntry("owner", this.owner);
 	}
 
@@ -79,13 +80,15 @@ class VisitControllerUnitTest {
 	@Test
 	@DisplayName("A visit booked for tomorrow is added to the pet and the owner is saved")
 	void futureVisitIsBookedAndSaved() {
-		Visit visit = visit(LocalDate.now().plusDays(1));
+		given(this.owners.findById(OWNER_ID)).willReturn(Optional.of(this.owner));
+		VisitForm form = visitForm(LocalDate.now().plusDays(1));
 		RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
 
-		String view = this.controller.processNewVisitForm(this.owner, PET_ID, visit, bindingResult(visit), redirect);
+		String view = this.controller.processNewVisitForm(OWNER_ID, PET_ID, form, bindingResult(form), redirect);
 
 		verify(this.owners).save(this.owner);
-		assertThat(this.pet.getVisits()).contains(visit);
+		assertThat(this.pet.getVisits())
+			.anySatisfy(v -> assertThat(v.getDescription()).isEqualTo("Annual vaccination"));
 		assertThat(view).isEqualTo("redirect:/owners/{ownerId}");
 		assertThat(redirect.getFlashAttributes().get("message")).isEqualTo("Your visit has been booked");
 	}
@@ -93,10 +96,10 @@ class VisitControllerUnitTest {
 	@Test
 	@DisplayName("Error case: a visit dated today or in the past is rejected and nothing is saved")
 	void pastVisitIsRejected() {
-		Visit visit = visit(LocalDate.now());
-		BindingResult result = bindingResult(visit);
+		VisitForm form = visitForm(LocalDate.now());
+		BindingResult result = bindingResult(form);
 
-		String view = this.controller.processNewVisitForm(this.owner, PET_ID, visit, result,
+		String view = this.controller.processNewVisitForm(OWNER_ID, PET_ID, form, result,
 				new RedirectAttributesModelMap());
 
 		verify(this.owners, never()).save(any());
@@ -104,15 +107,15 @@ class VisitControllerUnitTest {
 		assertThat(view).isEqualTo("pets/createOrUpdateVisitForm");
 	}
 
-	private static Visit visit(LocalDate date) {
-		Visit visit = new Visit();
-		visit.setDate(date);
-		visit.setDescription("Annual vaccination");
-		return visit;
+	private static VisitForm visitForm(LocalDate date) {
+		VisitForm form = new VisitForm();
+		form.setDate(date);
+		form.setDescription("Annual vaccination");
+		return form;
 	}
 
-	private static BindingResult bindingResult(Visit visit) {
-		return new BeanPropertyBindingResult(visit, "visit");
+	private static BindingResult bindingResult(VisitForm form) {
+		return new BeanPropertyBindingResult(form, "visit");
 	}
 
 }
