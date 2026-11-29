@@ -1,25 +1,32 @@
 <!DOCTYPE html>
 
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'owners')}">
+<html lang="en" xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::content},'owners')}">
 
 <body>
+  <th:block th:fragment="content">
 
-  <h2 th:text="#{owner}">Owner</h2>
-  <form th:object="${owner}" class="form-horizontal" id="add-owner-form" method="post">
-    <div class="form-group has-feedback">
+    <div class="page-header">
+      <h1 th:text="${owner['new']} ? #{newOwner} : #{editOwner}">New owner</h1>
+    </div>
+
+    <form th:object="${owner}" class="app-card app-form" id="add-owner-form" method="post">
+      <p class="form-legend" th:text="#{requiredLegend}">Fields marked * are required</p>
+
       <input th:replace="~{fragments/inputField :: input (#{firstName}, 'firstName', 'text', true)}" />
       <input th:replace="~{fragments/inputField :: input (#{lastName}, 'lastName', 'text', true)}" />
       <input th:replace="~{fragments/inputField :: input (#{address}, 'address', 'text', true)}" />
       <input th:replace="~{fragments/inputField :: input (#{city}, 'city', 'text', true)}" />
       <input th:replace="~{fragments/inputField :: input (#{telephone}, 'telephone', 'text', true)}" />
-    </div>
-    <div class="form-group">
-      <div class="col-sm-offset-2 col-sm-10">
+
+      <div class="form-actions">
+        <a class="btn btn-secondary" th:href="${owner['new']} ? @{/owners/find} : @{/owners/{id}(id=${owner.id})}"
+          th:text="#{cancel}">Cancel</a>
         <button th:with="text=${owner['new']} ? #{addOwner} : #{updateOwner}" class="btn btn-primary" type="submit"
           th:text="${text}">Add Owner</button>
       </div>
-    </div>
-  </form>
+    </form>
+
+  </th:block>
 </body>
 
 </html>
