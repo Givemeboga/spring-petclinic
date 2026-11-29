@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+
+<html lang="en" xmlns:th="https://www.thymeleaf.org">
+
+<body>
+  <nav th:fragment="pagination (path)" th:if="${totalPages > 1}" class="app-pagination"
+    th:aria-label="#{pagination}">
+    <p class="app-pagination__status tabular" th:text="#{pageOf(${currentPage}, ${totalPages})}">Page 1 of 2</p>
+    <ul class="pagination">
+      <li class="page-item" th:classappend="${currentPage > 1} ? '' : 'disabled'">
+        <a th:if="${currentPage > 1}" class="page-link" th:href="@{${path}(page=${currentPage - 1})}">
+          <span class="bi bi-chevron-left" aria-hidden="true"></span>
+          <span th:text="#{previous}">Previous</span>
+        </a>
+        <span th:unless="${currentPage > 1}" class="page-link">
+          <span class="bi bi-chevron-left" aria-hidden="true"></span>
+          <span th:text="#{previous}">Previous</span>
+        </span>
+      </li>
+      <li th:each="i : ${#numbers.sequence(1, totalPages)}" class="page-item tabular"
+        th:classappend="${i == currentPage} ? 'active' : ''">
+        <a th:if="${i != currentPage}" class="page-link" th:href="@{${path}(page=${i})}" th:text="${i}">1</a>
+        <span th:unless="${i != currentPage}" class="page-link" aria-current="page" th:text="${i}">1</span>
+      </li>
+      <li class="page-item" th:classappend="${currentPage < totalPages} ? '' : 'disabled'">
+        <a th:if="${currentPage < totalPages}" class="page-link" th:href="@{${path}(page=${currentPage + 1})}">
+          <span th:text="#{next}">Next</span>
+          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+        </a>
+        <span th:unless="${currentPage < totalPages}" class="page-link">
+          <span th:text="#{next}">Next</span>
+          <span class="bi bi-chevron-right" aria-hidden="true"></span>
+        </span>
+      </li>
+    </ul>
+  </nav>
+</body>
+
+</html>

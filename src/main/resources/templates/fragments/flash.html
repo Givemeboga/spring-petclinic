@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+
+<html lang="en" xmlns:th="https://www.thymeleaf.org">
+
+<body>
+  <th:block th:fragment="messages">
+    <div th:if="${message}" class="alert alert-success alert-dismissible app-alert" id="success-message"
+      role="status">
+      <span class="bi bi-check-circle" aria-hidden="true"></span>
+      <span th:text="${message}">Saved</span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{dismiss}"></button>
+    </div>
+
+    <div th:if="${error}" class="alert alert-danger alert-dismissible app-alert" id="error-message" role="alert">
+      <span class="bi bi-exclamation-circle" aria-hidden="true"></span>
+      <span th:text="${error}">Error</span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{dismiss}"></button>
+    </div>
+  </th:block>
+</body>
+
+</html>
