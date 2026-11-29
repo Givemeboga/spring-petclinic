@@ -60,18 +60,21 @@ See below for more details.
 
 ## Building a Container
 
-There is no `Dockerfile` in this project. You can build a container image (if you have a docker daemon) using the Spring Boot build plugin:
+This fork has a multi-stage `Dockerfile` (see [docs/DOCKER.md](docs/DOCKER.md)). Build the jar, then the image:
 
 ```bash
-./mvnw spring-boot:build-image
+./mvnw -B package -DskipTests
+docker build -t spring-petclinic:local .
 ```
 
 ## Running the Container Image
 
 ```bash
-docker images | grep petclinic
-docker run -p 8080:8080 docker.io/library/spring-petclinic:latest
+docker run --rm -p 8080:8080 spring-petclinic:local
 ```
+
+The pipeline tags images with the build version (never only `latest`) and pushes them to the Nexus
+registry; see [docs/DOCKER.md](docs/DOCKER.md).
 
 ## In case you find a bug/suggested improvement for Spring Petclinic
 
