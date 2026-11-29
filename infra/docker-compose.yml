@@ -59,6 +59,10 @@ services:
     restart: unless-stopped
     # Required by Docker-in-Docker. The daemon is only reachable from the ci network, with TLS.
     privileged: true
+    # The Nexus Docker registry is plain HTTP on the local machine. host.docker.internal:8082 is
+    # the same address for this daemon and for Minikube (J3), so the image name is identical
+    # everywhere. Authentication is still required (anonymous access is disabled in Nexus).
+    command: ["--insecure-registry=host.docker.internal:8082"]
     environment:
       DOCKER_TLS_CERTDIR: /certs
     volumes:
