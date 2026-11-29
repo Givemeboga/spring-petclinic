@@ -1,6 +1,6 @@
 # PetClinic UI design brief (milestone J3.5)
 
-Status: **proposal, waiting for approval** before any UI code is written.
+Status: **approved** (design system, Bootstrap Icons webjar, Atkinson Hyperlegible Next font).
 Scope: Thymeleaf templates, SCSS, static resources and message files only. Controllers, routes, form
 field names, model and flash attributes do not change.
 
@@ -145,7 +145,7 @@ only (no `@use`/`math.div`), as Bootstrap 5.3 itself still supports.
 | **Cards** | White surface, 1px `border`, radius `lg`, `sm` shadow, padding `5`. Used for: owner contact details, each pet, a form. Never nested; a pet card may contain a table, not another card. |
 | **Empty states** | Inside the area that would hold the data: muted icon, one sentence that says what is missing, one action button. Example: *No owners found for "Zzyzx"* + *Add owner*. |
 | **Flash messages** | Alert at the top of `main`, below the page header: subtle tinted background, left icon, text, dismiss button. `role="status"` / `aria-live="polite"` for success, `role="alert"` for errors. They stay until dismissed (the current 3-second auto-hide is removed: it is an inline script and too fast to read — WCAG 2.2.1). |
-| **Pagination** | Bootstrap `.pagination` inside `<nav aria-label="…">`: Previous / numbered pages / Next, current page `primary` with `aria-current="page"`, disabled ends rendered as non-links. Plus "Page 2 of 3" as text for screen readers and phones. |
+| **Pagination** | Shared fragment `fragments/pagination.html`: Bootstrap `.pagination` inside `<nav aria-label="…">` with Previous / numbered pages / Next, current page `primary` with `aria-current="page"`, disabled ends rendered as non-links, plus a "Page 2 of 3" status. The former First/Last icon links are dropped (two or three pages in practice); their keys stay in the files. |
 | **Badges** | Neutral `bg-muted` + `text` color, radius `sm`, used for pet type and vet specialties. |
 | **Footer** | One muted line with the application name. The Spring/VMware logos are removed. |
 
@@ -174,7 +174,9 @@ only (no `@use`/`math.div`), as Bootstrap 5.3 itself still supports.
 - Source: the official Google Fonts repository (`github.com/googlefonts/atkinson-hyperlegible-next`).
   **Downloading the font files needs your go-ahead.**
 - Removed: Montserrat and Varela Round (`.eot/.svg/.ttf/.woff`) and the Spring logo images
-  (`spring-logo*.png`, `spring-logo.svg`), plus `pets.png` if no screen keeps it.
+  (`spring-logo*.png`, `spring-logo.svg`); `pets.png` goes when the welcome and error pages are redone.
+- Files: `fonts/atkinson-hyperlegible-next-variable.woff2` (variable, weights 200–800, 48 KB) and
+  `fonts/atkinson-hyperlegible-next-OFL.txt`.
 - Alternative if you prefer zero font files: a system stack
   (`system-ui, "Segoe UI", Roboto, sans-serif`) — fastest and licence-free, but less distinctive and
   renders differently per OS.
@@ -185,7 +187,7 @@ only (no `@use`/`math.div`), as Bootstrap 5.3 itself still supports.
 |--------|----------------|---------------------------|
 | **Welcome** | Search an owner by last name (inline search field on the page) | Three shortcuts: Find owners, Add owner, Veterinarians, each with one line of real UI copy. No hero, no image. |
 | **Find owners** | *Find owner* (search form, field gets focus first) | Secondary *Add owner*. Empty field lists all owners. "Not found" renders as an empty state: *No owners found for "X"* + *Add owner*. |
-| **Owners list** | Open an owner (name links) | Header shows the count of the current page; *Add owner* secondary in the header; pagination below. |
+| **Owners list** | *Add owner* (header) | Owner names link to their details; *Find owners* secondary in the header; pagination below ("Page 1 of 2", Previous / pages / Next). |
 | **Owner details** | *Add pet* | Header: owner full name (`h1`, "First Last") with *Edit owner* secondary. Left: contact card (address, city, telephone). Right/below: one card per pet with name, type badge, birth date, its visits table (date `yyyy-MM-dd` + description, newest first as already ordered) and *Add visit* / *Edit pet* actions. Empty states for no pets / no visits. Flash message at the top. |
 | **Owner form** | *Add owner* / *Update owner* (last in tab order) | *Cancel* returns to the owner (edit) or to Find owners (new). Inline errors under each field. |
 | **Pet form** | *Add pet* / *Update pet* | Context line "Owner: First Last"; *Cancel* back to the owner. |
@@ -193,7 +195,17 @@ only (no `@use`/`math.div`), as Bootstrap 5.3 itself still supports.
 | **Veterinarians** | — (read-only reference list) | Table with specialties as badges, "none" in muted text; pagination. |
 | **Error** | *Back to home* | Plain-language message based on the status; the exception message moves into a collapsed "Technical details" block (`<details>`), still present for demos. |
 
-## 6. Responsive and accessibility rules
+## 6. Template structure
+
+- `fragments/layout.html` — skip link, header/navbar, `main`, footer. Pages pass their content as a
+  `th:fragment="content"` block (`layout (~{::content}, 'owners')`) instead of their whole `<body>`,
+  which removes the nested `<body>` the old layout produced.
+- `fragments/inputField.html` / `selectField.html` — signature `(label, name, type|items, required)`;
+  labels always come from message keys.
+- `fragments/flash.html` — success / error flash messages (`message`, `error`).
+- `fragments/pagination.html` — `pagination (path)`, links keep the existing `?page=N` URLs.
+
+## 7. Responsive and accessibility rules
 
 - Breakpoints checked: **375px**, **768px**, **1440px**. Navbar collapses below 992px; header actions
   stack below 576px; tables stack below 576px; owner details is two columns from 992px.
@@ -204,7 +216,7 @@ only (no `@use`/`math.div`), as Bootstrap 5.3 itself still supports.
 - Known limitation: Persian (`fa`) is right-to-left. Proper RTL needs Bootstrap's RTL build and
   `dir="rtl"`; proposed as a follow-up, not part of this milestone.
 
-## 7. Internationalization
+## 8. Internationalization
 
 ### New message keys (planned)
 
@@ -223,7 +235,6 @@ only (no `@use`/`math.div`), as Bootstrap 5.3 itself still supports.
 | `findOwners.lead` | Search by last name. Leave the field empty to list all owners. |
 | `owners.notFound` | No owners found for "{0}" |
 | `owners.notFound.hint` | Check the spelling, or register them as a new owner. |
-| `owners.count` | {0} owners on this page |
 | `newOwner` | New owner |
 | `newPet` | New pet |
 | `newVisit` | New visit |
@@ -259,7 +270,7 @@ labels `'Name'`, `'Birth Date'`, `'Type'`, the visit form labels `'Date'`, `'Des
 - Owners list pagination links (`/owners?page=N`) drop the `lastName` filter; fixing it means a route
   parameter change and is left to the owners of the controller.
 
-## 8. Evidence
+## 9. Evidence
 
 - `docs/evidence/ui/before/` — every screen at 1440px and 375px (768px included), captured from the
   seeded H2 demo data (fictitious owners and pets only).
