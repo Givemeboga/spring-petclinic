@@ -13,6 +13,8 @@ basic-branch-build-strategies
 credentials-binding
 plain-credentials
 config-file-provider
+# Code quality: withSonarQubeEnv, waitForQualityGate
+sonar
 # Reports
 junit
 htmlpublisher
