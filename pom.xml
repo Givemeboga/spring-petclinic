@@ -27,6 +27,18 @@
     commit id, so every artifact can be traced back to its build and commit. -->
     <build.number>local</build.number>
 
+    <!-- SonarQube analysis (E06) -->
+    <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+    <sonar.projectKey>spring-petclinic</sonar.projectKey>
+    <sonar.projectName>Spring PetClinic</sonar.projectName>
+    <!-- Unit and integration test coverage, both produced by JaCoCo -->
+    <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml,${project.build.directory}/site/jacoco-it/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    <!-- petclinic.css is generated from src/main/scss (Bootstrap included): analysing it would only
+    report issues in third-party generated code. The SCSS sources are analysed. -->
+    <sonar.exclusions>src/main/resources/static/resources/css/petclinic.css</sonar.exclusions>
+    <!-- No business logic to cover: Spring Boot entry point and GraalVM native-image hints -->
+    <sonar.coverage.exclusions>**/PetClinicApplication.java,**/PetClinicRuntimeHints.java</sonar.coverage.exclusions>
+
     <!-- Web dependencies -->
     <webjars-bootstrap.version>5.3.9</webjars-bootstrap.version>
     <webjars-font-awesome.version>4.7.0</webjars-font-awesome.version>
@@ -154,6 +166,16 @@
   </dependencies>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <!-- Pinned scanner version: Jenkins runs "./mvnw sonar:sonar" -->
+        <plugin>
+          <groupId>org.sonarsource.scanner.maven</groupId>
+          <artifactId>sonar-maven-plugin</artifactId>
+          <version>${sonar-maven-plugin.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -317,6 +339,20 @@
               <goal>report</goal>
             </goals>
             <phase>prepare-package</phase>
+          </execution>
+          <!-- Coverage of the integration tests (E06): separate data file (jacoco-it.exec) and
+          report (target/site/jacoco-it/), both sent to SonarQube with the unit test report -->
+          <execution>
+            <id>prepare-agent-integration</id>
+            <goals>
+              <goal>prepare-agent-integration</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>report-integration</id>
+            <goals>
+              <goal>report-integration</goal>
+            </goals>
           </execution>
         </executions>
       </plugin>

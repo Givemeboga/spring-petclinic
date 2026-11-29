@@ -4,12 +4,16 @@
 #   docker compose -f infra/docker-compose.yml up -d --build
 #
 # Services:
-#   jenkins  - controller with JDK 17 and the Docker CLI, configured as code   -> http://localhost:8085
-#   docker   - Docker-in-Docker daemon used by the pipeline (Testcontainers, image builds).
-#              Builds never touch the host Docker daemon or its containers.
-#   smee     - relays GitHub webhooks from a smee.io channel to Jenkins
+#   jenkins         - controller with JDK 17 and the Docker CLI, configured as code -> http://localhost:8085
+#   docker          - Docker-in-Docker daemon used by the pipeline (Testcontainers, image builds).
+#                     Builds never touch the host Docker daemon or its containers.
+#   smee            - relays GitHub webhooks from a smee.io channel to Jenkins
+#   sonarqube       - code quality analysis and Quality Gate                       -> http://localhost:9000
+#   sonarqube-db    - PostgreSQL database of SonarQube
+#   sonarqube-init  - one-shot job: admin password, Quality Gate, webhook, Jenkins token
 #
-# SonarQube and Nexus are added in milestone J2.
+# Each service only receives the variables it needs (no env_file shared by all services).
+# Nexus is added later in milestone J2.
 
 name: petclinic-ci
 
@@ -18,8 +22,14 @@ services:
     build: ./jenkins
     image: petclinic-ci/jenkins:2.580.3
     restart: unless-stopped
-    env_file: .env
     environment:
+      JENKINS_ADMIN_ID: ${JENKINS_ADMIN_ID}
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD}
+      JENKINS_URL: ${JENKINS_URL}
+      GITHUB_USER: ${GITHUB_USER}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET}
+      SONAR_WEBHOOK_SECRET: ${SONAR_WEBHOOK_SECRET}
       # Talk to the Docker-in-Docker daemon over TLS
       DOCKER_HOST: tcp://docker:2376
       DOCKER_CERT_PATH: /certs/client
@@ -29,8 +39,13 @@ services:
     volumes:
       - jenkins-home:/var/jenkins_home
       - docker-certs-client:/certs/client:ro
+      # Analysis token written by sonarqube-init, read by Configuration as Code
+      - sonarqube-secrets:/run/secrets/sonarqube:ro
     depends_on:
-      - docker
+      docker:
+        condition: service_started
+      sonarqube-init:
+        condition: service_completed_successfully
     networks:
       - ci
 
@@ -64,11 +79,72 @@ services:
     networks:
       - ci
 
+  sonarqube-db:
+    image: postgres:17.12-alpine3.24
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sonarqube
+      POSTGRES_USER: sonarqube
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD}
+    volumes:
+      - sonarqube-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonarqube -d sonarqube"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ci
+
+  sonarqube:
+    image: sonarqube:26.11.0.134175-community
+    restart: unless-stopped
+    # Requires vm.max_map_count >= 262144 in the Docker Desktop VM (see docs/SONARQUBE.md)
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonarqube-db:5432/sonarqube
+      SONAR_JDBC_USERNAME: sonarqube
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD}
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    depends_on:
+      sonarqube-db:
+        condition: service_healthy
+    networks:
+      - ci
+
+  sonarqube-init:
+    image: curlimages/curl:8.23.0
+    restart: "no"
+    # root only to write into the fresh secrets volume; the job just runs curl and exits
+    user: "0:0"
+    entrypoint: ["sh", "/init/init.sh"]
+    environment:
+      SONAR_URL: http://sonarqube:9000
+      SONAR_ADMIN_PASSWORD: ${SONAR_ADMIN_PASSWORD}
+      SONAR_WEBHOOK_SECRET: ${SONAR_WEBHOOK_SECRET}
+      JENKINS_WEBHOOK_URL: http://jenkins:8080/sonarqube-webhook/
+    volumes:
+      - ./sonarqube/init.sh:/init/init.sh:ro
+      - sonarqube-secrets:/secrets
+    depends_on:
+      - sonarqube
+    networks:
+      - ci
+
 volumes:
   jenkins-home:
   docker-certs-ca:
   docker-certs-client:
   docker-data:
+  sonarqube-db:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-logs:
+  sonarqube-secrets:
 
 networks:
   ci:

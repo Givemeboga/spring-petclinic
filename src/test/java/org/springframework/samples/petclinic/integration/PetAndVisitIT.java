@@ -68,6 +68,28 @@ class PetAndVisitIT extends AbstractMySqlIT {
 		assertThat(this.owners.findById(ownerId).orElseThrow().getPets()).isEmpty();
 	}
 
+	@Test
+	@DisplayName("Security (Sonar java:S4684): extra parameters on the add-pet form cannot modify the owner")
+	void addPetRequestCannotModifyTheOwner() {
+		String lastName = uniqueLastName();
+		int ownerId = createOwner(lastName);
+
+		// Crafted request: a valid pet plus owner fields that the pet form does not
+		// contain
+		MultiValueMap<String, String> form = petForm("Max", LocalDate.now().minusYears(1), "dog");
+		form.add("firstName", "Hacked");
+		form.add("lastName", "Hacked");
+		form.add("telephone", "0000000000");
+		ResponseEntity<String> response = postForm("/owners/" + ownerId + "/pets/new", form);
+
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+		Owner owner = this.owners.findById(ownerId).orElseThrow();
+		assertThat(owner.getPet("Max")).as("the pet itself is added").isNotNull();
+		assertThat(owner.getFirstName()).as("owner first name unchanged").isEqualTo("Sami");
+		assertThat(owner.getLastName()).as("owner last name unchanged").isEqualTo(lastName);
+		assertThat(owner.getTelephone()).as("owner telephone unchanged").isEqualTo("0612345678");
+	}
+
 	private static MultiValueMap<String, String> petForm(String name, LocalDate birthDate, String type) {
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 		form.add("name", name);

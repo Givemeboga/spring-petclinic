@@ -10,13 +10,13 @@ Status: `todo` · `in progress` · `review` · `done`
 |----|-------------|-----------|------|-------|--------|--------------|
 | T01 | E01 | J1 | Tag `baseline-upstream`, remove upstream GitHub workflows and `k8s/` manifests | Member A | done | #1 |
 | T02 | E01 | J1 | Git strategy: `main` / `develop` / `feature/*`, `CONTRIBUTING.md`, branch protection on GitHub | Member A | done | #1 |
-| T03 | E02 | J1 | Declarative `Jenkinsfile` (Multibranch Pipeline), GitHub webhook | Member A | review | |
-| T04 | E03 | J1 | Non-interactive build, version with build number and git short SHA | Member A | review | |
+| T03 | E02 | J1 | Declarative `Jenkinsfile` (Multibranch Pipeline), GitHub webhook | Member A | done | #3, #4 |
+| T04 | E03 | J1 | Non-interactive build, version with build number and git short SHA | Member A | done | #3 |
 | T05 | E04 | J1 | New unit tests (≥5 scenarios, ≥2 components, ≥1 error case, Mockito) | Member B | done | #2 |
 | T06 | E05 | J1 | Failsafe integration tests `*IT` with Testcontainers MySQL (≥3 scenarios, ≥1 controlled failure) | Member B | done | #2 |
 | T07 | E05 | J1 | Blocking failure demo (`demo/failing-test` branch) | Member B | done | #2 |
-| T08 | E06 | J2 | SonarQube analysis, blocking Quality Gate, JaCoCo coverage | Member C | todo | |
-| T09 | E06 | J2 | Fix major Sonar issues, record before/after in `docs/evidence/` | Member C | todo | |
+| T08 | E06 | J2 | SonarQube analysis, blocking Quality Gate, JaCoCo coverage | Member C | review | |
+| T09 | E06 | J2 | Fix major Sonar issues, record before/after in `docs/evidence/` | Member C | review | |
 | T10 | E07 | J2 | Nexus `distributionManagement`, `mvn deploy` from Jenkins, `settings.xml` from Jenkins | Member A | todo | |
 | T11 | E08 | J2 | Multi-stage `Dockerfile`, `.dockerignore`, image tagged version + SHA, push to registry | Member C | todo | |
 | T12 | E08 | J3 | `docker-compose.yml` (app + MySQL) with `.env.example` | Member C | todo | |
