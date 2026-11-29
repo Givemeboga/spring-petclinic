@@ -1,0 +1,11 @@
+# Monitoring stack (requirement E10), separate from the application namespace.
+# Deployed by an administrator with infra/minikube/monitoring.sh (not by the pipeline: the
+# jenkins-deployer account has no rights here).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    app.kubernetes.io/part-of: petclinic-monitoring
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
