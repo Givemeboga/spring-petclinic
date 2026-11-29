@@ -307,9 +307,18 @@ class OwnerControllerTests {
 		owner.setCity("New York");
 		owner.setTelephone("0123456789");
 
+		// The repository returns an owner whose id differs from the URL: the form object
+		// is
+		// built from it, so its id (2) does not match the path (1).
 		when(owners.findById(pathOwnerId)).thenReturn(Optional.of(owner));
 
-		mockMvc.perform(MockMvcRequestBuilders.post("/owners/{ownerId}/edit", pathOwnerId).flashAttr("owner", owner))
+		mockMvc
+			.perform(MockMvcRequestBuilders.post("/owners/{ownerId}/edit", pathOwnerId)
+				.param("firstName", "John")
+				.param("lastName", "Doe")
+				.param("address", "Center Street")
+				.param("city", "New York")
+				.param("telephone", "0123456789"))
 			.andExpect(status().is3xxRedirection())
 			.andExpect(redirectedUrl("/owners/" + pathOwnerId + "/edit"))
 			.andExpect(flash().attributeExists("error"));

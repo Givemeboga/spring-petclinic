@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
@@ -49,15 +50,19 @@ class OwnerControllerUnitTest {
 	@Test
 	@DisplayName("A valid new owner is saved and the user is redirected to the owner page with a success message")
 	void validOwnerIsSavedAndRedirectsToDetails() {
-		Owner owner = owner("Alice", "Martin");
-		given(this.owners.save(owner)).willAnswer(invocation -> {
-			owner.setId(42);
-			return owner;
+		OwnerForm form = ownerForm("Alice", "Martin");
+		given(this.owners.save(any(Owner.class))).willAnswer(invocation -> {
+			Owner saved = invocation.getArgument(0);
+			saved.setId(42);
+			return saved;
 		});
 
-		String view = this.controller.processCreationForm(owner, bindingResult(owner), this.redirectAttributes);
+		String view = this.controller.processCreationForm(form, bindingResult(form), this.redirectAttributes);
 
-		verify(this.owners).save(owner);
+		ArgumentCaptor<Owner> saved = ArgumentCaptor.forClass(Owner.class);
+		verify(this.owners).save(saved.capture());
+		assertThat(saved.getValue().getLastName()).isEqualTo("Martin");
+		assertThat(saved.getValue().getTelephone()).isEqualTo("0123456789");
 		assertThat(view).isEqualTo("redirect:/owners/42");
 		assertThat(this.redirectAttributes.getFlashAttributes().get("message")).isEqualTo("New Owner Created");
 	}
@@ -65,11 +70,11 @@ class OwnerControllerUnitTest {
 	@Test
 	@DisplayName("Error case: an owner with validation errors is not saved and the form is shown again")
 	void invalidOwnerIsNotSaved() {
-		Owner owner = owner("Alice", "Martin");
-		BindingResult result = bindingResult(owner);
+		OwnerForm form = ownerForm("Alice", "Martin");
+		BindingResult result = bindingResult(form);
 		result.rejectValue("telephone", "invalid", "Telephone must be a 10-digit number");
 
-		String view = this.controller.processCreationForm(owner, result, this.redirectAttributes);
+		String view = this.controller.processCreationForm(form, result, this.redirectAttributes);
 
 		verify(this.owners, never()).save(any());
 		assertThat(view).isEqualTo("owners/createOrUpdateOwnerForm");
@@ -79,15 +84,36 @@ class OwnerControllerUnitTest {
 	@Test
 	@DisplayName("Error case: an update whose form id does not match the URL id is rejected and nothing is saved")
 	void updateWithMismatchedIdIsRejected() {
-		Owner owner = owner("Alice", "Martin");
-		owner.setId(7);
-		BindingResult result = bindingResult(owner);
+		OwnerForm form = ownerForm("Alice", "Martin");
+		form.setId(7);
+		BindingResult result = bindingResult(form);
 
-		String view = this.controller.processUpdateOwnerForm(owner, result, 8, this.redirectAttributes);
+		String view = this.controller.processUpdateOwnerForm(form, result, 8, this.redirectAttributes);
 
 		verify(this.owners, never()).save(any());
 		assertThat(result.hasFieldErrors("id")).isTrue();
 		assertThat(view).isEqualTo("redirect:/owners/{ownerId}/edit");
+	}
+
+	@Test
+	@DisplayName("A valid update copies the form onto the stored owner and keeps its pets")
+	void validUpdateKeepsStoredOwnerAndPets() {
+		Owner stored = new Owner();
+		stored.setId(8);
+		stored.setFirstName("Alice");
+		Pet pet = new Pet();
+		pet.setName("Rex");
+		stored.addPet(pet);
+		given(this.owners.findById(8)).willReturn(Optional.of(stored));
+		OwnerForm form = ownerForm("Alicia", "Martin");
+		form.setId(8);
+
+		String view = this.controller.processUpdateOwnerForm(form, bindingResult(form), 8, this.redirectAttributes);
+
+		verify(this.owners).save(stored);
+		assertThat(stored.getFirstName()).isEqualTo("Alicia");
+		assertThat(stored.getPets()).containsExactly(pet);
+		assertThat(view).isEqualTo("redirect:/owners/{ownerId}");
 	}
 
 	@Test
@@ -102,7 +128,7 @@ class OwnerControllerUnitTest {
 	@Test
 	@DisplayName("Displaying an existing owner puts it in the model of the details view")
 	void showExistingOwner() {
-		Owner owner = owner("Alice", "Martin");
+		Owner owner = new Owner();
 		owner.setId(3);
 		given(this.owners.findById(3)).willReturn(Optional.of(owner));
 
@@ -115,11 +141,11 @@ class OwnerControllerUnitTest {
 	@Test
 	@DisplayName("Searching a last name that matches exactly one owner goes straight to that owner")
 	void searchWithSingleResultRedirectsToOwner() {
-		Owner match = owner("Alice", "Martin");
+		Owner match = new Owner();
 		match.setId(5);
 		given(this.owners.findByLastNameStartingWith(eq("Martin"), any(Pageable.class)))
 			.willReturn(new PageImpl<>(List.of(match)));
-		Owner criteria = new Owner();
+		OwnerForm criteria = new OwnerForm();
 		criteria.setLastName("  Martin ");
 
 		String view = this.controller.processFindForm(1, criteria, bindingResult(criteria), new ExtendedModelMap(),
@@ -133,7 +159,7 @@ class OwnerControllerUnitTest {
 	void searchWithNoResultRejectsLastName() {
 		given(this.owners.findByLastNameStartingWith(eq("Nobody"), any(Pageable.class)))
 			.willReturn(new PageImpl<>(List.of()));
-		Owner criteria = new Owner();
+		OwnerForm criteria = new OwnerForm();
 		criteria.setLastName("Nobody");
 		BindingResult result = bindingResult(criteria);
 
@@ -145,18 +171,18 @@ class OwnerControllerUnitTest {
 		assertThat(result.getFieldError("lastName").getCode()).isEqualTo("notFound");
 	}
 
-	private static Owner owner(String firstName, String lastName) {
-		Owner owner = new Owner();
-		owner.setFirstName(firstName);
-		owner.setLastName(lastName);
-		owner.setAddress("12 Rue de la Liberte");
-		owner.setCity("Tunis");
-		owner.setTelephone("0123456789");
-		return owner;
+	private static OwnerForm ownerForm(String firstName, String lastName) {
+		OwnerForm form = new OwnerForm();
+		form.setFirstName(firstName);
+		form.setLastName(lastName);
+		form.setAddress("12 Rue de la Liberte");
+		form.setCity("Tunis");
+		form.setTelephone("0123456789");
+		return form;
 	}
 
-	private static BindingResult bindingResult(Owner owner) {
-		return new BeanPropertyBindingResult(owner, "owner");
+	private static BindingResult bindingResult(OwnerForm form) {
+		return new BeanPropertyBindingResult(form, "owner");
 	}
 
 }
