@@ -1,0 +1,206 @@
+// Page-level layouts built from the shared components and tokens.
+
+.page-header__eyebrow {
+  margin: 0 0 var(--pc-space-1);
+  font-size: var(--pc-font-size-caption);
+  font-weight: var(--pc-font-weight-semibold);
+  letter-spacing: var(--pc-letter-spacing-caption);
+  color: var(--pc-color-text-muted);
+}
+
+.section-title {
+  margin-bottom: var(--pc-space-4);
+}
+
+.section-subtitle {
+  margin: var(--pc-space-5) 0 var(--pc-space-3);
+}
+
+// Label / value pairs (owner contact, pet summary)
+.detail-list {
+  display: grid;
+  gap: var(--pc-space-4);
+  margin: 0;
+
+  dt {
+    font-size: var(--pc-font-size-caption);
+    font-weight: var(--pc-font-weight-semibold);
+    color: var(--pc-color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.detail-list--inline {
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+}
+
+// Owner details: contact card beside the pets from 992 px.
+.owner-layout,
+.visit-layout {
+  display: grid;
+  gap: var(--pc-space-5);
+  align-items: start;
+}
+
+@include media-breakpoint-up(lg) {
+  .owner-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .visit-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.pet-list {
+  display: grid;
+  gap: var(--pc-space-4);
+}
+
+.pet-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pc-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--pc-space-4);
+
+  h3 {
+    margin-bottom: var(--pc-space-2);
+  }
+}
+
+.pet-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pc-space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--pc-font-size-small);
+  color: var(--pc-color-text-muted);
+}
+
+.pet-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pc-space-2);
+}
+
+.pet-card__empty {
+  margin: 0;
+  font-size: var(--pc-font-size-small);
+  color: var(--pc-color-text-muted);
+}
+
+.app-card .app-table {
+  border-top: var(--pc-border-width) solid var(--pc-color-border);
+}
+
+.app-table__date {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.app-table__strong {
+  font-weight: var(--pc-font-weight-semibold);
+}
+
+.badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pc-space-1);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+// Welcome shortcuts
+.shortcut-list {
+  display: grid;
+  gap: var(--pc-space-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+@include media-breakpoint-up(md) {
+  .shortcut-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pc-space-2);
+  height: 100%;
+  padding: var(--pc-space-5);
+  color: var(--pc-color-text);
+  text-decoration: none;
+  background-color: var(--pc-color-surface);
+  border: var(--pc-border-width) solid var(--pc-color-border);
+  border-radius: var(--pc-radius-lg);
+  box-shadow: var(--pc-shadow-sm);
+
+  &:hover {
+    color: var(--pc-color-text);
+    border-color: var(--pc-color-primary);
+  }
+}
+
+.shortcut__icon {
+  font-size: var(--pc-font-size-heading);
+  color: var(--pc-color-primary);
+}
+
+.shortcut__title {
+  font-size: var(--pc-font-size-subheading);
+  font-weight: var(--pc-font-weight-semibold);
+  color: var(--pc-color-primary);
+}
+
+.shortcut__text {
+  font-size: var(--pc-font-size-small);
+  color: var(--pc-color-text-muted);
+}
+
+// Error page
+.error-panel {
+  max-width: var(--pc-form-max);
+  margin-inline: auto;
+}
+
+.error-panel__icon {
+  display: block;
+  margin-bottom: var(--pc-space-3);
+  font-size: var(--pc-icon-size-empty);
+  color: var(--pc-color-danger);
+}
+
+.error-panel__status {
+  color: var(--pc-color-text-muted);
+}
+
+.error-panel__actions {
+  justify-content: flex-start;
+}
+
+.error-details {
+  margin-top: var(--pc-space-5);
+  font-size: var(--pc-font-size-small);
+
+  summary {
+    font-weight: var(--pc-font-weight-semibold);
+    color: var(--pc-color-primary);
+    cursor: pointer;
+  }
+
+  p {
+    margin: var(--pc-space-2) 0 0;
+    color: var(--pc-color-text-muted);
+    overflow-wrap: anywhere;
+  }
+}
