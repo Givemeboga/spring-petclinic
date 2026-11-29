@@ -56,7 +56,9 @@ services:
     restart: unless-stopped
     environment:
       SMEE_URL: ${SMEE_URL}
-      SMEE_TARGET: http://jenkins:8080/github-webhook/
+      # The query string stops smee-client from dropping the trailing slash: Jenkins would
+      # redirect /github-webhook to /github-webhook/ and the redirected request becomes a GET (405).
+      SMEE_TARGET: http://jenkins:8080/github-webhook/?source=smee
     depends_on:
       - jenkins
     networks:
