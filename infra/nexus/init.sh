@@ -10,7 +10,9 @@
 #      read/write on maven-releases, maven-snapshots and docker-hosted only)
 #
 # maven-releases and maven-snapshots exist by default in Nexus.
-# Required environment: NEXUS_URL, NEXUS_ADMIN_PASSWORD, NEXUS_DEPLOY_PASSWORD
+#   6. create the "image-puller" role and the read-only "k8s-puller" user (pull images only)
+#
+# Required environment: NEXUS_URL, NEXUS_ADMIN_PASSWORD, NEXUS_DEPLOY_PASSWORD, NEXUS_PULL_PASSWORD
 set -eu
 
 DATA=/nexus-data
@@ -102,6 +104,29 @@ else
         \"status\": \"active\", \"roles\": [\"$ROLE\"]
     }" >/dev/null
     echo "User $DEPLOY_USER created"
+fi
+
+# 6. Read-only user for pulling images (Docker Compose, Kubernetes imagePullSecret).
+#    Deploying environments never get the publishing credentials.
+PULL_USER=k8s-puller
+PULL_ROLE=image-puller
+PULL_ROLE_JSON="{\"id\":\"$PULL_ROLE\",\"name\":\"$PULL_ROLE\",\"description\":\"Pull application images from docker-hosted\",\"privileges\":[\"nx-repository-view-docker-docker-hosted-browse\",\"nx-repository-view-docker-docker-hosted-read\"],\"roles\":[]}"
+if api GET "/service/rest/v1/security/roles/$PULL_ROLE" >/dev/null 2>&1; then
+    api PUT "/service/rest/v1/security/roles/$PULL_ROLE" -d "$PULL_ROLE_JSON" >/dev/null
+else
+    api POST /service/rest/v1/security/roles -d "$PULL_ROLE_JSON" >/dev/null
+    echo "Role $PULL_ROLE created"
+fi
+if api GET "/service/rest/v1/security/users?userId=$PULL_USER" | grep -q "\"userId\" *: *\"$PULL_USER\""; then
+    curl -sS --fail-with-body -u "admin:$NEXUS_ADMIN_PASSWORD" -X PUT -H "Content-Type: text/plain" \
+        --data-binary "$NEXUS_PULL_PASSWORD" "$NEXUS_URL/service/rest/v1/security/users/$PULL_USER/change-password" >/dev/null
+else
+    api POST /service/rest/v1/security/users -d "{
+        \"userId\": \"$PULL_USER\", \"firstName\": \"Kubernetes\", \"lastName\": \"Puller\",
+        \"emailAddress\": \"k8s-puller@petclinic.local\", \"password\": \"$NEXUS_PULL_PASSWORD\",
+        \"status\": \"active\", \"roles\": [\"$PULL_ROLE\"]
+    }" >/dev/null
+    echo "User $PULL_USER created"
 fi
 
 echo "Nexus configuration done"

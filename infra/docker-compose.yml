@@ -166,6 +166,7 @@ services:
       NEXUS_URL: http://nexus:8081
       NEXUS_ADMIN_PASSWORD: ${NEXUS_ADMIN_PASSWORD}
       NEXUS_DEPLOY_PASSWORD: ${NEXUS_DEPLOY_PASSWORD}
+      NEXUS_PULL_PASSWORD: ${NEXUS_PULL_PASSWORD}
       # Explicit opt-in: true only after reading the Nexus Community Edition EULA
       NEXUS_ACCEPT_EULA: ${NEXUS_ACCEPT_EULA:-false}
     volumes:
