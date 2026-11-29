@@ -36,7 +36,7 @@ mounted read-only in Jenkins at `/run/secrets/k8s/kubeconfig`. Your own kubectl 
 | `mysql/deployment.yaml` | Deployment | `Recreate` strategy (one RWO volume), uid 999, readiness `mysqladmin ping`, liveness TCP, requests 250m/512Mi, limits 1 CPU/1 Gi |
 | `mysql/service.yaml` | Service `ClusterIP` | Database reachable only inside the cluster |
 | `app/configmap.yaml` | ConfigMap | Profile `mysql`, JDBC URL, probe groups, graceful shutdown |
-| `app/deployment.yaml` | Deployment | Probes, resources, non-root, read-only root filesystem, rolling update with zero unavailable pods, 10 revisions kept |
+| `app/deployment.yaml` | Deployment | `wait-for-mysql` init container, probes, resources, non-root, read-only root filesystem, rolling update with zero unavailable pods, 10 revisions kept |
 | `app/service.yaml` | Service `NodePort` 30080 | Smoke tests and access from the host |
 
 ### Application Deployment
@@ -149,6 +149,7 @@ same scripts and credentials as the pipeline.
 | Data after upgrade + rollback | ✅ "Rollback Witness" still present (MySQL pod and volume untouched) |
 | `deploy.sh` with a non-existent image (`9.9.9-does-not-exist`, `ROLLOUT_TIMEOUT=60s`) | ✅ `ErrImagePull`, diagnostics printed, **automatic rollback to 4.0.0**, exit 1 |
 | Availability during the failed rollout | ✅ HTTP 200 the whole time (`maxUnavailable: 0`: the old pod keeps serving) |
+| Cold start of the cluster (`minikube stop` + `setup.sh`), e.g. after a PC restart | ✅ the `wait-for-mysql` init container waits for MySQL, the application starts without crash-looping, smoke tests pass. Without it, the application crash-looped 3 times until MySQL was up (observed after a Docker Desktop restart). |
 
 `kubectl rollout undo` warns that it does not update the `last-applied-configuration` annotation. This
 is harmless here: every deployment re-applies the complete manifest with `kubectl apply`.
