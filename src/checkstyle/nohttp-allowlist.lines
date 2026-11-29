@@ -1,1 +1,2 @@
 ^http://prometheus\.monitoring\.svc\.cluster\.local:9090$
+^http://scripts\.sil\.org/OFL$
