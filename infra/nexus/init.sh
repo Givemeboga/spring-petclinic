@@ -42,6 +42,22 @@ if [ -s "$DATA/admin.password" ] \
 fi
 api GET /service/rest/v1/status/check >/dev/null || { echo "Admin login failed"; exit 1; }
 
+# 2b. Community Edition licence. Nexus refuses every upload until its EULA is accepted. This job
+#     never accepts it on its own: the person running the stack must read the EULA and set
+#     NEXUS_ACCEPT_EULA=true in their own infra/.env.
+eula=$(api GET /service/rest/v1/system/eula)
+if printf '%s' "$eula" | grep -q '"accepted" *: *true'; then
+    echo "Nexus EULA already accepted"
+elif [ "${NEXUS_ACCEPT_EULA:-false}" = "true" ]; then
+    # Send back the disclaimer exactly as Nexus returned it, with accepted set to true
+    printf '%s' "$eula" | sed -E 's/"accepted" *: *false/"accepted" : true/' \
+        | api POST /service/rest/v1/system/eula --data-binary @- >/dev/null
+    echo "Nexus EULA accepted (NEXUS_ACCEPT_EULA=true in infra/.env)"
+else
+    echo "WARNING: Nexus EULA not accepted, uploads will be refused (HTTP 403)."
+    echo "         Read https://links.sonatype.com/products/nxrm/ce-eula, then set NEXUS_ACCEPT_EULA=true in infra/.env"
+fi
+
 # 3. No anonymous access; Docker clients authenticate with the bearer token realm
 api PUT /service/rest/v1/security/anonymous \
     -d '{"enabled":false,"userId":"anonymous","realmName":"NexusAuthorizingRealm"}' >/dev/null

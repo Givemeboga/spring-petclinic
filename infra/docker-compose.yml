@@ -131,7 +131,6 @@ services:
       SONAR_URL: http://sonarqube:9000
       SONAR_ADMIN_PASSWORD: ${SONAR_ADMIN_PASSWORD}
       SONAR_WEBHOOK_SECRET: ${SONAR_WEBHOOK_SECRET}
-      NEXUS_DEPLOY_PASSWORD: ${NEXUS_DEPLOY_PASSWORD}
       JENKINS_WEBHOOK_URL: http://jenkins:8080/sonarqube-webhook/
     volumes:
       - ./sonarqube/init.sh:/init/init.sh:ro
@@ -163,6 +162,8 @@ services:
       NEXUS_URL: http://nexus:8081
       NEXUS_ADMIN_PASSWORD: ${NEXUS_ADMIN_PASSWORD}
       NEXUS_DEPLOY_PASSWORD: ${NEXUS_DEPLOY_PASSWORD}
+      # Explicit opt-in: true only after reading the Nexus Community Edition EULA
+      NEXUS_ACCEPT_EULA: ${NEXUS_ACCEPT_EULA:-false}
     volumes:
       - ./nexus/init.sh:/init/init.sh:ro
       # read-only: only to read the password Nexus generates at its first start
