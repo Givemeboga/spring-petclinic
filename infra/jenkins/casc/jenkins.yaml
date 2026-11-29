@@ -63,8 +63,9 @@ credentials:
               id: "sonar-token"
               secret: "${readFile:/run/secrets/sonarqube/jenkins-token}"
               description: "SonarQube analysis token"
+          # GLOBAL scope: read by waitForQualityGate inside the pipeline to verify the webhook
           - string:
-              scope: SYSTEM
+              scope: GLOBAL
               id: "sonar-webhook-secret"
               secret: "${SONAR_WEBHOOK_SECRET}"
               description: "Secret used to verify SonarQube webhook signatures"
