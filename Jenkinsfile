@@ -14,7 +14,7 @@
  *     so nothing is packaged, published or deployed after a failed check.
  *   - Publishing, pushing and deploying only happen on 'main' or on a tag.
  *   - Stages planned for later milestones are already in place (to keep the order visible in
- *     the stage view) and are switched on milestone by milestone: J4 (Dependency-Check, Trivy).
+ *     the stage view) and were switched on milestone by milestone (J1 to J4).
  */
 pipeline {
     agent any
@@ -28,7 +28,8 @@ pipeline {
         // The explicit Checkout stage below does the checkout, so it appears in the stage view
         skipDefaultCheckout(true)
         timestamps()
-        timeout(time: 45, unit: 'MINUTES')
+        // 60 minutes: a full pipeline with the security scans and the deployment takes about 10
+        timeout(time: 60, unit: 'MINUTES')
         // Two builds of the same branch never run at the same time
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5'))
@@ -140,9 +141,22 @@ pipeline {
         }
 
         stage('OWASP Dependency-Check') {
-            when { expression { false } } // enabled in J4: failBuildOnCVSS = 7
             steps {
-                echo 'Scan dependencies for known vulnerabilities'
+                // Known vulnerabilities (NVD) in the runtime dependencies. failBuildOnCVSS = 7 in pom.xml:
+                // any HIGH or CRITICAL finding fails the build. The NVD API key is only exposed as the
+                // NVD_API_KEY environment variable (masked); accepted exceptions are in
+                // dependency-check-suppressions.xml (reason, owner, expiry date).
+                withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
+                    sh './mvnw $MAVEN_ARGS org.owasp:dependency-check-maven:check'
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [reportName: 'OWASP Dependency-Check', reportDir: 'target',
+                                         reportFiles: 'dependency-check-report.html', keepAll: true,
+                                         alwaysLinkToLastBuild: true, allowMissing: true])
+                    archiveArtifacts artifacts: 'target/dependency-check-report.json', allowEmptyArchive: true
+                }
             }
         }
 
@@ -192,9 +206,23 @@ pipeline {
         }
 
         stage('Trivy image scan') {
-            when { expression { false } } // enabled in J4: --severity HIGH,CRITICAL --exit-code 1
             steps {
-                echo 'Scan the image for HIGH and CRITICAL vulnerabilities'
+                // Scans the image just built (OS packages of the base image and every jar), before it is
+                // pushed. HIGH or CRITICAL -> exit code 1 -> build failed, nothing pushed or deployed.
+                // Accepted exceptions: .trivyignore.yaml (reason, owner, expiry date). The full report
+                // (all severities) is archived for the record.
+                sh '''docker save "$IMAGE" -o image.tar
+                      trivy image --input image.tar --scanners vuln --timeout 20m \
+                            --format json --output trivy-report.json
+                      trivy image --input image.tar --scanners vuln --timeout 20m \
+                            --severity HIGH,CRITICAL --exit-code 1 --ignorefile .trivyignore.yaml \
+                            --format table'''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'trivy-report.json', allowEmptyArchive: true
+                    sh 'rm -f image.tar'
+                }
             }
         }
 
