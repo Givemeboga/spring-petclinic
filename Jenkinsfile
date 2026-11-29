@@ -161,8 +161,10 @@ pipeline {
                 // credential is injected into it only for this step and masked in the logs.
                 // main publishes <version>-SNAPSHOT to maven-snapshots, a tag publishes the release
                 // version to maven-releases (which refuses to overwrite an existing version).
+                // deploy goes through the verify phase: -DskipITs is needed in addition to -DskipTests,
+                // Failsafe does not honour -DskipTests here. All tests already ran above.
                 configFileProvider([configFile(fileId: 'maven-settings-nexus', variable: 'MAVEN_SETTINGS')]) {
-                    sh '''./mvnw $MAVEN_ARGS -s "$MAVEN_SETTINGS" deploy -DskipTests \
+                    sh '''./mvnw $MAVEN_ARGS -s "$MAVEN_SETTINGS" deploy -DskipTests -DskipITs \
                           -Dbuild.number=$BUILD_NUMBER -Dnexus.url=http://nexus:8081'''
                 }
             }
