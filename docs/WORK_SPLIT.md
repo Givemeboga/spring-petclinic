@@ -7,9 +7,9 @@
 
 | Member | Name | GitHub account | Main areas |
 |--------|------|----------------|------------|
-| Member A | TODO | TODO | Git strategy, Jenkins pipeline, Nexus, Kubernetes deployment |
-| Member B | TODO | TODO | Tests, UI redesign, monitoring |
-| Member C | TODO | TODO | SonarQube, Docker / Compose, DevSecOps, documentation |
+| Member A | Youssef Ben Chaouacha | Givemeboga | Git strategy, Jenkins pipeline, Nexus, Kubernetes deployment |
+| Member B | Jasser Fattouhi | Fattouhi | Tests, UI redesign, monitoring |
+| Member C | Iheb Ben Massoud | IhebBM | SonarQube, Docker / Compose, DevSecOps, documentation |
 
 ## 2. Work split by requirement
 
@@ -82,9 +82,9 @@ their own work. Be precise: the jury may ask any member to explain any part of t
 
 | Member | Tool(s) used | For what (e.g. explanations, drafting, code suggestions, review, debugging) | Parts of the project concerned | How the output was checked (tests, review, rerun, documentation) |
 |--------|--------------|------------------------------------------------------------------------------|--------------------------------|------------------------------------------------------------------|
-| Member A | TODO | TODO | TODO | TODO |
-| Member B | TODO | TODO | TODO | TODO |
-| Member C | TODO | TODO | TODO | TODO |
+| Member A | Youssef Ben Chaouacha | Givemeboga | TODO | TODO |
+| Member B | Jasser Fattouhi | Fattouhi | TODO | TODO |
+| Member C | Iheb Ben Massoud | IhebBM | TODO | TODO |
 
 Statement (to keep or adapt):
 
