@@ -1,0 +1,8 @@
+[2026-11-29T22:05:05.806Z] + bash scripts/smoke-test.sh http://petclinic:30080 edd9894
+[2026-11-29T22:05:05.806Z] Smoke tests against http://petclinic:30080
+[2026-11-29T22:05:05.806Z] PASS  health is UP
+[2026-11-29T22:05:05.806Z] PASS  readiness is UP (database reachable)
+[2026-11-29T22:05:06.717Z] PASS  owner search returns the seeded owners
+[2026-11-29T22:05:06.717Z] PASS  veterinarians page lists the seeded veterinarians
+[2026-11-29T22:05:06.717Z] PASS  deployed version is commit edd9894
+[2026-11-29T22:05:06.717Z] All smoke tests passed
