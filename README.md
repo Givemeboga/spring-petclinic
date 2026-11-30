@@ -1,6 +1,6 @@
 # Spring PetClinic: CI/CD and DevSecOps
 
-"Projet fil rouge DevOps / DevSecOps", ESPRIT, 5th year Cloud & Cybersecurity, 2026–2027.
+"Projet fil rouge DevOps / DevSecOps", ESPRIM, 5th year Cloud & Cybersecurity, 2026–2027.
 
 This repository is a fork of [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic)
 (Spring Boot 4.2, Java 17, Maven). The application is **not rewritten**: the project industrializes it so

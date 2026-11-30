@@ -59,7 +59,7 @@ TODO: pair sessions, joint decisions (e.g. local environment, registry choice), 
 
 We, the undersigned members of the team, declare that:
 
-- this project is our own work, carried out for the "Projet fil rouge DevOps / DevSecOps" (ESPRIT,
+- this project is our own work, carried out for the "Projet fil rouge DevOps / DevSecOps" (ESPRIM,
   2026–2027);
 - the application **Spring PetClinic** is an open-source project by the Spring team
   ([spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic), Apache License
