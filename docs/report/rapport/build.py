@@ -153,7 +153,7 @@ def main():
                 page.insert_image(fitz.Rect(w - 62 - 64, 24, w - 62, 47), filename=logo, keep_proportion=True)
                 page.draw_line((62, 52), (w - 62, 52), color=(0.4, 0.4, 0.4), width=0.6)
         doc.set_metadata({"title": "Spring PetClinic — Rapport technique DevOps / DevSecOps",
-                          "author": "Youssef Ben Chaouacha, Jasser Fattouhi, Iheb Ben Massoud",
+                          "author": "Youssef Ben Chaouacha, Jasser Fattouhi, Iheb Ben Massaoud",
                           "subject": "Projet fil rouge DevOps / DevSecOps 2026-2027",
                           "creator": "rapport.html + build.py", "producer": ""})
         doc.save(str(OUTPUT), garbage=4, deflate=True)
