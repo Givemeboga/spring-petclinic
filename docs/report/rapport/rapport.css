@@ -3,7 +3,7 @@
 
 @page {
   size: A4;
-  margin: 26mm 22mm 22mm 22mm;
+  margin: 25mm 22mm 20mm 22mm;
 }
 
 @page cover {
@@ -11,17 +11,21 @@
 }
 
 :root {
-  --red: #910014;
-  --grey-head: #e8e8e8;
-  --rule: #9a9a9a;
-  --code-bg: #f4f4f4;
+  --accent: #910014;
+  --ink: #1d1d1f;
+  --ink-soft: #46464b;
+  --muted: #6b6b70;
+  --rule: #bdbcb8;
+  --rule-soft: #e4e2de;
+  --band: #f6f5f2;
+  --code-bg: #f6f6f4;
 }
 
 html {
   font-family: "Liberation Serif", "Times New Roman", Times, serif;
   font-size: 11pt;
-  line-height: 1.34;
-  color: #000;
+  line-height: 1.37;
+  color: var(--ink);
 }
 
 body {
@@ -33,6 +37,8 @@ p {
   margin: 0 0 7pt 0;
   text-align: justify;
   hyphens: auto;
+  orphans: 3;
+  widows: 3;
 }
 
 a {
@@ -40,28 +46,25 @@ a {
   text-decoration: none;
 }
 
-strong {
-  font-weight: bold;
-}
-
 code, pre, .mono {
   font-family: "Liberation Mono", Consolas, "Courier New", monospace;
-  font-size: 8.6pt;
+  font-size: 8.7pt;
 }
 
 code {
   background: var(--code-bg);
-  padding: 0 2pt;
+  padding: 0 1.5pt;
   border-radius: 2pt;
 }
 
 pre {
   background: var(--code-bg);
-  border-left: 3pt solid var(--red);
-  padding: 6pt 8pt;
-  margin: 4pt 0 9pt 0;
+  border: 0.5pt solid var(--rule-soft);
+  border-radius: 3pt;
+  padding: 7pt 9pt;
+  margin: 5pt 0 10pt 0;
   white-space: pre-wrap;
-  line-height: 1.28;
+  line-height: 1.32;
   break-inside: avoid;
 }
 
@@ -71,18 +74,22 @@ pre code {
 }
 
 pre .c {
-  color: #5f6b5f;
+  color: #6f746f;
   font-style: italic;
 }
 
 ul, ol {
-  margin: 0 0 7pt 0;
-  padding-left: 18pt;
+  margin: 0 0 8pt 0;
+  padding-left: 16pt;
 }
 
 li {
-  margin-bottom: 2pt;
+  margin-bottom: 3pt;
   text-align: justify;
+}
+
+li::marker {
+  color: var(--accent);
 }
 
 /* ---------- Couverture ---------- */
@@ -135,7 +142,7 @@ li {
 .cover hr {
   width: 92mm;
   border: 0;
-  border-top: 1pt solid var(--red);
+  border-top: 1pt solid var(--accent);
   margin: 9mm auto;
 }
 
@@ -176,28 +183,37 @@ li {
 }
 
 .front h2 {
-  color: var(--red);
-  font-size: 20pt;
-  text-align: center;
-  margin: 4mm 0 6mm 0;
+  color: var(--ink);
+  font-size: 21pt;
+  font-weight: bold;
+  text-align: left;
+  margin: 2mm 0 2mm 0;
+  padding-bottom: 3mm;
+  border-bottom: 1pt solid var(--accent);
+}
+
+.front h2 + * {
+  margin-top: 4mm;
 }
 
 .summary-box {
-  background: #f6f6f6;
-  border-left: 3pt solid var(--red);
-  padding: 7pt 10pt;
-  margin: 8pt 0 10pt 0;
+  background: var(--band);
+  border: 0.5pt solid var(--rule-soft);
+  border-radius: 3pt;
+  padding: 8pt 11pt;
+  margin: 10pt 0 10pt 0;
+}
+
+.summary-box p {
+  margin: 0;
 }
 
 .toc {
   list-style: none;
   padding: 0;
   margin: 0;
-}
-
-.toc {
-  font-size: 9.6pt;
-  line-height: 1.18;
+  font-size: 10pt;
+  line-height: 1.2;
 }
 
 .toc li {
@@ -207,18 +223,23 @@ li {
   text-align: left;
 }
 
+.toc li::marker {
+  content: none;
+}
+
 .toc li.l1 {
   font-weight: bold;
   margin-top: 3.5pt;
 }
 
 .toc li.l2 {
-  padding-left: 16pt;
+  padding-left: 15pt;
+  color: var(--ink-soft);
 }
 
 .toc li .dots {
   flex: 1;
-  border-bottom: 1pt dotted #777;
+  border-bottom: 0.8pt dotted #9a9a9a;
   margin: 0 4pt;
   transform: translateY(-3pt);
 }
@@ -231,41 +252,44 @@ li {
   counter-reset: section figure table;
 }
 
-.chapter > .ch-label {
-  color: var(--red);
-  font-weight: bold;
-  font-size: 12pt;
-  text-align: center;
-  margin-top: 10mm;
-}
-
-.chapter > h2 {
-  color: var(--red);
-  font-size: 24pt;
-  text-align: center;
-  margin: 4mm 0 7mm 0;
-  line-height: 1.15;
-}
-
 .chapter.unnumbered {
   counter-increment: none;
 }
 
+.chapter > .ch-label {
+  color: var(--accent);
+  font-weight: bold;
+  font-size: 10.5pt;
+  letter-spacing: 1.6pt;
+  text-transform: uppercase;
+  margin-top: 4mm;
+}
+
+.chapter > h2 {
+  color: var(--ink);
+  font-size: 23pt;
+  line-height: 1.15;
+  text-align: left;
+  margin: 1.5mm 0 6mm 0;
+  padding-bottom: 2.5mm;
+  border-bottom: 1pt solid var(--accent);
+}
+
 .unnumbered > h2 {
-  margin-top: 12mm;
+  margin-top: 4mm;
 }
 
 h3 {
-  color: var(--red);
-  font-size: 15.5pt;
-  text-align: center;
-  margin: 10pt 0 6pt 0;
+  color: var(--accent);
+  font-size: 14pt;
+  text-align: left;
+  margin: 15pt 0 6pt 0;
   counter-increment: section;
   break-after: avoid;
 }
 
 .chapter:not(.unnumbered) h3::before {
-  content: counter(chapter) "." counter(section) "\2003";
+  content: counter(chapter) "." counter(section) "\2002";
 }
 
 h3.plain {
@@ -277,20 +301,22 @@ h3.plain {
 }
 
 h4 {
-  font-size: 12pt;
-  margin: 10pt 0 5pt 0;
+  font-size: 11.5pt;
+  margin: 11pt 0 5pt 0;
+  color: var(--ink);
   break-after: avoid;
 }
 
-/* ---------- Tableaux et figures ---------- */
+/* ---------- Tableaux (style « booktabs ») ---------- */
 
 table {
   width: 100%;
   border-collapse: collapse;
-  margin: 4pt 0 2pt 0;
+  margin: 6pt 0 2pt 0;
   font-size: 9.6pt;
-  line-height: 1.28;
-  break-inside: auto;
+  line-height: 1.3;
+  border-top: 1.1pt solid var(--ink);
+  border-bottom: 1.1pt solid var(--ink);
 }
 
 thead {
@@ -302,60 +328,67 @@ tr {
 }
 
 th, td {
-  border: 0.6pt solid var(--rule);
-  padding: 3pt 5pt;
+  padding: 4pt 6pt;
   text-align: left;
   vertical-align: top;
 }
 
 th {
-  background: var(--grey-head);
   font-weight: bold;
+  border-bottom: 0.6pt solid var(--ink);
+  background: none;
+}
+
+tbody tr:nth-child(even) td {
+  background: var(--band);
 }
 
 td.ok {
-  color: #11752f;
+  color: #1d6b38;
   font-weight: bold;
 }
 
 td.part {
-  color: #b86b00;
+  color: #9a5a00;
   font-weight: bold;
 }
 
 td.ko {
-  color: var(--red);
+  color: var(--accent);
   font-weight: bold;
 }
 
 .caption {
   text-align: center;
-  font-size: 9.6pt;
-  margin: 3pt 0 8pt 0;
+  font-size: 9.4pt;
+  color: var(--ink-soft);
+  margin: 5pt 0 13pt 0;
 }
 
 .tcap::before {
   counter-increment: table;
-  content: "Tableau " counter(chapter) "." counter(table) " : ";
+  content: "Tableau " counter(chapter) "." counter(table) ". ";
   font-weight: bold;
+  color: var(--ink);
 }
 
 .fcap::before {
   counter-increment: figure;
-  content: "Figure " counter(chapter) "." counter(figure) " : ";
+  content: "Figure " counter(chapter) "." counter(figure) ". ";
   font-weight: bold;
+  color: var(--ink);
 }
 
 .annex .tcap::before {
-  content: "Tableau A." counter(table) " : ";
+  content: "Tableau A." counter(table) ". ";
 }
 
 .annex .fcap::before {
-  content: "Figure A." counter(figure) " : ";
+  content: "Figure A." counter(figure) ". ";
 }
 
 figure {
-  margin: 6pt 0 0 0;
+  margin: 10pt 0 0 0;
   text-align: center;
   break-inside: avoid;
 }
@@ -364,7 +397,8 @@ figure img {
   max-width: 100%;
   max-height: 70mm;
   width: auto;
-  border: 0.6pt solid #bbb;
+  border: 0.5pt solid var(--rule);
+  border-radius: 2pt;
 }
 
 figure.small img {
@@ -375,18 +409,24 @@ figure svg {
   max-width: 100%;
 }
 
+figure.chart svg {
+  width: 100%;
+  height: auto;
+}
+
 .shot-missing {
-  border: 1pt dashed var(--red);
-  color: var(--red);
+  border: 1pt dashed var(--accent);
+  color: var(--accent);
   padding: 22pt 10pt;
   font-style: italic;
 }
 
 .callout {
-  background: #f6f6f6;
-  border-left: 3pt solid var(--red);
-  padding: 6pt 9pt;
-  margin: 6pt 0 10pt 0;
+  background: var(--band);
+  border: 0.5pt solid var(--rule-soft);
+  border-radius: 3pt;
+  padding: 7pt 10pt;
+  margin: 7pt 0 11pt 0;
 }
 
 .callout p:last-child {

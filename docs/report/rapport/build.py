@@ -85,7 +85,14 @@ def prepare(src, pages):
             return f'<figure{cls}><img src="img/{name}" alt="">{caption}</figure>'
         return f'<figure><div class="shot-missing">Capture à ajouter : img/{html.escape(name)}</div>{caption}</figure>'
 
-    return re.sub(r'<figure data-shot="([^"]+)"( class="[^"]+")? data-caption="([^"]*)"></figure>', shot, src)
+    src = re.sub(r'<figure data-shot="([^"]+)"( class="[^"]+")? data-caption="([^"]*)"></figure>', shot, src)
+
+    def chart(m):
+        # Graphiques vectoriels générés par charts.py, insérés tels quels dans la page
+        svg = (HERE / "img" / f"chart-{m.group(1)}.svg").read_text(encoding="utf-8")
+        return f'<figure class="chart">{svg}<div class="caption fcap">{html.unescape(m.group(2))}</div></figure>'
+
+    return re.sub(r'<figure data-chart="([^"]+)" data-caption="([^"]*)"></figure>', chart, src)
 
 
 def print_pdf(page_html, out_pdf):

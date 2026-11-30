@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 372" width="640" height="372" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
+<rect x="168" y="11" width="11" height="11" rx="2" fill="#2a78d6"/>
+<text x="185" y="20" font-size="11" fill="#46464b" text-anchor="start" font-weight="normal">Toutes les branches et pull requests</text>
+<rect x="411.6" y="11" width="11" height="11" rx="2" fill="#eb6834"/>
+<text x="428.6" y="20" font-size="11" fill="#46464b" text-anchor="start" font-weight="normal">main et tags uniquement</text>
+<line x1="168.0" y1="38" x2="168.0" y2="338" stroke="#e4e2de" stroke-width="1"/>
+<text x="168.0" y="353" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">0 s</text>
+<line x1="268.0" y1="38" x2="268.0" y2="338" stroke="#e4e2de" stroke-width="1"/>
+<text x="268.0" y="353" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">20 s</text>
+<line x1="368.0" y1="38" x2="368.0" y2="338" stroke="#e4e2de" stroke-width="1"/>
+<text x="368.0" y="353" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">40 s</text>
+<line x1="468.0" y1="38" x2="468.0" y2="338" stroke="#e4e2de" stroke-width="1"/>
+<text x="468.0" y="353" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">60 s</text>
+<line x1="568.0" y1="38" x2="568.0" y2="338" stroke="#e4e2de" stroke-width="1"/>
+<text x="568.0" y="353" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">80 s</text>
+<text x="160" y="55" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Checkout</text>
+<path d="M168,44 H209.0 Q213.0,44 213.0,48 V54 Q213.0,58 209.0,58 H168 Z" fill="#2a78d6"/>
+<text x="219.0" y="55" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">9 s</text>
+<text x="160" y="76" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Build</text>
+<path d="M168,65 H199.0 Q203.0,65 203.0,69 V75 Q203.0,79 199.0,79 H168 Z" fill="#2a78d6"/>
+<text x="209.0" y="76" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">7 s</text>
+<text x="160" y="97" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Unit tests</text>
+<path d="M168,86 H539.0 Q543.0,86 543.0,90 V96 Q543.0,100 539.0,100 H168 Z" fill="#2a78d6"/>
+<text x="549.0" y="97" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">1 min 15 s</text>
+<text x="160" y="118" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Integration tests</text>
+<path d="M168,107 H319.0 Q323.0,107 323.0,111 V117 Q323.0,121 319.0,121 H168 Z" fill="#2a78d6"/>
+<text x="329.0" y="118" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">31 s</text>
+<text x="160" y="139" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">SonarQube analysis</text>
+<path d="M168,128 H214.0 Q218.0,128 218.0,132 V138 Q218.0,142 214.0,142 H168 Z" fill="#2a78d6"/>
+<text x="224.0" y="139" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">10 s</text>
+<text x="160" y="160" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Quality Gate</text>
+<path d="M168,149 H168.0 Q171.0,149 171.0,152.0 V160.0 Q171.0,163 168.0,163 H168 Z" fill="#2a78d6"/>
+<text x="177.0" y="160" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">0,6 s</text>
+<text x="160" y="181" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">OWASP Dependency-Check</text>
+<path d="M168,170 H199.0 Q203.0,170 203.0,174 V180 Q203.0,184 199.0,184 H168 Z" fill="#2a78d6"/>
+<text x="209.0" y="181" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">7 s</text>
+<text x="160" y="202" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Package</text>
+<path d="M168,191 H199.0 Q203.0,191 203.0,195 V201 Q203.0,205 199.0,205 H168 Z" fill="#2a78d6"/>
+<text x="209.0" y="202" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">7 s</text>
+<text x="160" y="223" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Publish to Nexus</text>
+<path d="M168,212 H209.0 Q213.0,212 213.0,216 V222 Q213.0,226 209.0,226 H168 Z" fill="#eb6834"/>
+<text x="219.0" y="223" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">9 s</text>
+<text x="160" y="244" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Docker build</text>
+<path d="M168,233 H289.0 Q293.0,233 293.0,237 V243 Q293.0,247 289.0,247 H168 Z" fill="#2a78d6"/>
+<text x="299.0" y="244" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">25 s</text>
+<text x="160" y="265" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Trivy image scan</text>
+<path d="M168,254 H189.0 Q193.0,254 193.0,258 V264 Q193.0,268 189.0,268 H168 Z" fill="#2a78d6"/>
+<text x="199.0" y="265" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">5 s</text>
+<text x="160" y="286" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Push image</text>
+<path d="M168,275 H179.0 Q183.0,275 183.0,279 V285 Q183.0,289 179.0,289 H168 Z" fill="#eb6834"/>
+<text x="189.0" y="286" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">3 s</text>
+<text x="160" y="307" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Deploy to Minikube</text>
+<path d="M168,296 H284.0 Q288.0,296 288.0,300 V306 Q288.0,310 284.0,310 H168 Z" fill="#eb6834"/>
+<text x="294.0" y="307" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">24 s</text>
+<text x="160" y="328" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Smoke tests</text>
+<path d="M168,317 H174.0 Q178.0,317 178.0,321 V327 Q178.0,331 174.0,331 H168 Z" fill="#eb6834"/>
+<text x="184.0" y="328" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">2 s</text>
+<line x1="168" y1="38" x2="168" y2="338" stroke="#6b6b70" stroke-width="1"/>
+<text x="632" y="368" font-size="10" fill="#6b6b70" text-anchor="end" font-weight="normal">total ≈ 3 min 47 s</text>
+</svg>
