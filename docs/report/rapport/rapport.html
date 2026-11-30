@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport technique - Industrialisation DevOps de Spring PetClinic</title>
+<link rel="stylesheet" href="rapport.css">
+</head>
+<body>
+
+<!-- ===================================================================== COUVERTURE -->
+<section class="cover">
+  <img class="bg" src="img/cover-bg.png" alt="">
+  <div class="content">
+    <img class="logo" src="img/logo-esprim.png" alt="ESPRIM">
+    <h1>Projet fil rouge DevOps / DevSecOps</h1>
+    <div class="line">Année universitaire 2026 / 2027</div>
+    <div class="small-line">Spécialité : Génie informatique</div>
+    <div class="small-line">Cybersécurité &amp; Cloud — Classe 5CC1</div>
+    <hr>
+    <div class="project">Spring PetClinic</div>
+    <div class="subtitle">Rapport technique — industrialisation d'une application<br>par une chaîne CI/CD sécurisée</div>
+    <hr>
+    <div class="tagline">Jenkins · SonarQube · Nexus · Docker · Kubernetes (Minikube) · Prometheus / Grafana · Dependency-Check · Trivy</div>
+  </div>
+  <div class="people">
+    <b>Réalisé par :</b>
+    Youssef Ben Chaouacha<br>
+    Jasser Fattouhi<br>
+    Iheb Ben Massoud
+    <b>Encadré par :</b>
+    Mme Samia Ben Ismail
+  </div>
+</section>
+
+<!-- ===================================================================== SYNTHÈSE -->
+<section class="front" id="synthese">
+  <h2>Synthèse</h2>
+
+  <p>Ce rapport présente l'industrialisation de <strong>Spring PetClinic</strong>, application web Java de
+  gestion d'une clinique vétérinaire (Spring Boot 4.2, Java 17, Maven), reprise depuis le dépôt
+  open source de l'équipe Spring sans être réécrite. L'objectif est qu'une modification du code
+  passe automatiquement par des contrôles de qualité et de sécurité avant qu'un artéfact versionné
+  soit publié puis déployé, de façon contrôlée et réversible, sur un cluster Kubernetes local.</p>
+
+  <p>La chaîne réalisée repose sur un pipeline Jenkins déclaratif unique de <strong>14 étapes</strong>,
+  déclenché par webhook GitHub : compilation, 98 tests unitaires et 10 tests d'intégration sur MySQL
+  (Testcontainers), analyse SonarQube avec Quality Gate bloquant (couverture 95,8 %), OWASP
+  Dependency-Check (blocage à CVSS ≥ 7), publication sur Nexus, image Docker durcie analysée par Trivy
+  (blocage HIGH/CRITICAL), déploiement sur Minikube, tests de fumée et retour arrière automatique.
+  Prometheus et Grafana supervisent l'application, avec trois règles d'alerte testées.</p>
+
+  <p>Trois versions ont été livrées par le pipeline (<code>v4.0.0</code>, <code>v4.1.0</code>,
+  <code>v4.2.0</code>). La version présentée est <strong><code>v4.2.0</code></strong> (commit
+  <code>edd9894</code>) : ses 14 étapes sont vertes, l'image est déployée et les tests de fumée
+  passent (5/5). Une vulnérabilité réelle d'affectation de masse a été corrigée et prouvée par un test,
+  aucun secret n'est présent dans le dépôt ni dans les journaux, et une restauration de base de
+  données a été testée après une perte totale des données.</p>
+
+  <div class="summary-box">
+    <p><strong>Dépôt :</strong> <span class="mono">github.com/Givemeboga/spring-petclinic</span> ·
+    <strong>Version présentée :</strong> tag <code>v4.2.0</code>, commit <code>edd9894</code> ·
+    <strong>Preuves :</strong> <code>docs/EVIDENCE.md</code>, <code>docs/evidence/</code></p>
+  </div>
+
+</section>
+
+<section class="front" id="sommaire">
+  <h2>Sommaire</h2>
+  <ul class="toc" id="toc"><!-- rempli par build.py --></ul>
+</section>
+
+<!-- ===================================================================== INTRODUCTION -->
+<section class="chapter unnumbered" id="intro">
+  <h2>Introduction générale</h2>
+
+  <p>Une application qui fonctionne sur le poste d'un développeur n'est pas encore une application
+  livrable : rien ne garantit que chaque modification a été testée, analysée, empaquetée de la même
+  manière, ni que la version en production est bien celle qui a été vérifiée. Le projet fil rouge
+  DevOps / DevSecOps demande de combler cet écart sur une application existante, sans la réécrire.</p>
+
+  <p>L'application retenue est Spring PetClinic, application de référence de l'écosystème Spring.
+  La problématique peut se formuler ainsi :</p>
+
+  <div class="callout"><p><em>Comment faire en sorte que toute modification de PetClinic soit
+  automatiquement construite, testée, analysée et contrôlée sur le plan de la sécurité, puis publiée
+  et déployée de façon traçable et réversible, avec des outils exécutés localement et sans aucun
+  secret dans le dépôt ?</em></p></div>
+
+  <p>Le travail a été mené par jalons : intégration continue (J1), qualité et artéfacts (J2),
+  déploiement (J3), refonte de l'interface (J3.5), puis supervision, DevSecOps et documentation (J4).
+  Chaque exigence du cahier des charges (E01 à E12) est reliée à une preuve.</p>
+
+  <p>Le rapport suit le plan imposé : l'état initial (chapitre 1), l'architecture cible (chapitre 2),
+  l'intégration continue (chapitre 3), la validation automatisée (chapitre 4), la qualité, les
+  artéfacts et les conteneurs (chapitre 5), le déploiement Kubernetes (chapitre 6), l'observabilité et
+  la sécurité (chapitre 7), puis les résultats et les limites (chapitre 8). Les annexes regroupent la
+  répartition du travail, le guide de reproduction, les extraits de journaux et la déclaration
+  d'originalité.</p>
+</section>
+
+<!-- ===================================================================== CHAPITRE 1 -->
+<section class="chapter" id="ch1">
+  <div class="ch-label">Chapitre 1</div>
+  <h2>État initial et périmètre</h2>
+
+  <h3 id="s1-1">Application d'origine</h3>
+  <p>Spring PetClinic gère les propriétaires d'animaux (recherche, fiche), leurs animaux, les visites
+  et la liste des vétérinaires d'une clinique. L'état d'origine est figé par le tag <code>baseline-upstream</code> : tout
+  ce qui suit ce tag est le travail de l'équipe (<code>git log baseline-upstream..</code>).</p>
+
+  <table>
+    <thead><tr><th style="width:28%">Élément</th><th>État initial (tag <code>baseline-upstream</code>)</th></tr></thead>
+    <tbody>
+      <tr><td>Stack</td><td>Java 17, Spring Boot 4.2.0, Spring MVC + Thymeleaf, Spring Data JPA, Maven Wrapper, Bootstrap</td></tr>
+      <tr><td>Base de données</td><td>H2 en mémoire par défaut ; profils <code>mysql</code> et <code>postgres</code></td></tr>
+      <tr><td>Architecture</td><td>Monolithe : un jar exécutable avec Tomcat embarqué et une base relationnelle ; 1 381 lignes de code</td></tr>
+      <tr><td>Tests</td><td>Tests unitaires et de tranche (<code>*Tests</code>) ; pas de phase d'intégration séparée</td></tr>
+      <tr><td>Intégration continue</td><td>Workflows GitHub Actions de l'équipe Spring (supprimés : Jenkins est notre seule CI)</td></tr>
+      <tr><td>Déploiement</td><td>Manifests <code>k8s/</code> pour PostgreSQL avec <em>service bindings</em> (supprimés, remplacés par les nôtres)</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Application d'origine</div>
+
+  <h3 id="s1-2">Limites constatées</h3>
+  <ul>
+    <li><strong>Aucune barrière qualité</strong> : rien n'empêche de fusionner un code non testé ou vulnérable.</li>
+    <li><strong>Aucun artéfact versionné</strong> : pas de dépôt d'artéfacts, pas d'image, pas de lien entre une version en service et un commit.</li>
+    <li><strong>Aucune procédure de déploiement</strong> ni de retour arrière ; pas de configuration externalisée pour MySQL.</li>
+    <li><strong>Aucune supervision</strong> ni contrôle de sécurité des dépendances et des images.</li>
+    <li><strong>Faille applicative</strong> : les formulaires sont liés directement aux entités JPA (affectation de masse, voir § 5.3).</li>
+  </ul>
+
+  <h3 id="s1-3">Objectifs DevOps et périmètre</h3>
+  <p>Les objectifs sont les douze exigences du cahier des charges : traçabilité Git (E01), pipeline
+  as code (E02), build versionné (E03), tests unitaires et d'intégration (E04, E05), SonarQube (E06),
+  Nexus (E07), Docker et Compose (E08), Kubernetes (E09), supervision (E10), DevSecOps (E11) et
+  exploitabilité (E12).</p>
+  <div class="callout"><p><strong>Règle de périmètre.</strong> L'application n'est pas réécrite. Le code
+  applicatif n'est modifié que pour les tests, les métriques Prometheus, l'externalisation de la
+  configuration et la correction des anomalies SonarQube et de sécurité. La refonte de l'interface
+  (jalon J3.5) touche les gabarits et les styles, plus une page d'accueil en lecture seule.</p></div>
+
+</section>
+
+<!-- ===================================================================== CHAPITRE 2 -->
+<section class="chapter" id="ch2">
+  <div class="ch-label">Chapitre 2</div>
+  <h2>Architecture cible</h2>
+
+  <h3 class="plain">Introduction</h3>
+  <p>Ce chapitre présente la chaîne CI/CD dans son ensemble : les composants, les flux entre eux, les
+  environnements, la stratégie Git et la répartition des responsabilités.</p>
+
+  <h3 id="s2-1">Diagramme global CI/CD</h3>
+  <figure>
+<svg viewBox="0 0 760 430" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="11">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#910014"/></marker>
+  </defs>
+  <rect x="10" y="40" width="96" height="44" rx="5" fill="#fff" stroke="#333"/>
+  <text x="58" y="59" text-anchor="middle" font-weight="bold">Développeur</text>
+  <text x="58" y="74" text-anchor="middle" font-size="9.5">git push / PR</text>
+  <rect x="10" y="140" width="96" height="58" rx="5" fill="#f3f3f3" stroke="#333"/>
+  <text x="58" y="160" text-anchor="middle" font-weight="bold">GitHub</text>
+  <text x="58" y="175" text-anchor="middle" font-size="9.5">main · develop</text>
+  <text x="58" y="188" text-anchor="middle" font-size="9.5">feature/* · tags</text>
+  <rect x="10" y="256" width="96" height="40" rx="5" fill="#fff" stroke="#333"/>
+  <text x="58" y="273" text-anchor="middle" font-weight="bold">smee.io</text>
+  <text x="58" y="287" text-anchor="middle" font-size="9.5">relais webhook</text>
+  <line x1="58" y1="84" x2="58" y2="138" stroke="#333" marker-end="url(#ar)"/>
+  <line x1="58" y1="198" x2="58" y2="254" stroke="#333" marker-end="url(#ar)"/>
+  <text x="15" y="230" font-size="9.5">webhook signé</text>
+
+  <rect x="140" y="20" width="300" height="398" rx="8" fill="#fafafa" stroke="#910014" stroke-dasharray="5 3"/>
+  <text x="290" y="38" text-anchor="middle" font-weight="bold" fill="#910014">Docker Desktop — infra/docker-compose.yml</text>
+  <text x="290" y="52" text-anchor="middle" font-size="9.5" fill="#910014">réseau petclinic-ci 172.28.0.0/16</text>
+
+  <rect x="310" y="80" width="118" height="58" rx="5" fill="#fff" stroke="#333"/>
+  <text x="369" y="100" text-anchor="middle" font-weight="bold">SonarQube 26.11</text>
+  <text x="369" y="115" text-anchor="middle" font-size="9.5">+ PostgreSQL 17</text>
+  <text x="369" y="128" text-anchor="middle" font-size="9.5">Quality Gate · :9000</text>
+
+  <rect x="160" y="236" width="128" height="62" rx="5" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <text x="224" y="256" text-anchor="middle" font-weight="bold">Jenkins 2.580.3</text>
+  <text x="224" y="271" text-anchor="middle" font-size="9.5">Multibranch, JCasC</text>
+  <text x="224" y="285" text-anchor="middle" font-size="9.5">:8085</text>
+
+  <rect x="310" y="232" width="118" height="70" rx="5" fill="#fff" stroke="#333"/>
+  <text x="369" y="251" text-anchor="middle" font-weight="bold">Nexus 3.98</text>
+  <text x="369" y="265" text-anchor="middle" font-size="9.5">maven-releases</text>
+  <text x="369" y="278" text-anchor="middle" font-size="9.5">maven-snapshots</text>
+  <text x="369" y="291" text-anchor="middle" font-size="9.5">docker-hosted :8082</text>
+
+  <rect x="160" y="356" width="128" height="48" rx="5" fill="#fff" stroke="#333"/>
+  <text x="224" y="375" text-anchor="middle" font-weight="bold">Docker-in-Docker</text>
+  <text x="224" y="390" text-anchor="middle" font-size="9.5">Testcontainers, images</text>
+
+  <polyline points="200,236 200,100 308,100" fill="none" stroke="#333" marker-end="url(#ar)"/>
+  <text x="206" y="150" font-size="9.5">analyse</text>
+  <polyline points="310,124 252,124 252,234" fill="none" stroke="#910014" stroke-dasharray="3 2" marker-end="url(#arr)"/>
+  <text x="257" y="150" font-size="9" fill="#910014">gate</text>
+  <text x="257" y="161" font-size="9" fill="#910014">(webhook)</text>
+  <line x1="288" y1="262" x2="308" y2="262" stroke="#333" marker-end="url(#ar)"/>
+  <text x="291" y="216" font-size="9">jar,</text>
+  <text x="291" y="226" font-size="9">image</text>
+  <line x1="224" y1="298" x2="224" y2="354" stroke="#333" marker-end="url(#ar)"/>
+  <line x1="106" y1="282" x2="158" y2="282" stroke="#333" marker-end="url(#ar)"/>
+  <polyline points="160,248 124,248 124,172 108,172" fill="none" stroke="#333" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+  <text x="120" y="230" font-size="9" transform="rotate(-90 120 230)">statut</text>
+
+  <rect x="475" y="20" width="275" height="398" rx="8" fill="#fafafa" stroke="#333" stroke-dasharray="5 3"/>
+  <text x="612" y="38" text-anchor="middle" font-weight="bold">Minikube « petclinic » (K8s 1.37)</text>
+  <text x="612" y="52" text-anchor="middle" font-size="9.5">nœud 172.28.1.10 · containerd</text>
+
+  <rect x="490" y="66" width="248" height="172" rx="6" fill="#fff" stroke="#999"/>
+  <text x="498" y="81" font-size="9.5" font-weight="bold">namespace petclinic</text>
+  <rect x="510" y="90" width="210" height="50" rx="5" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <text x="615" y="109" text-anchor="middle" font-weight="bold">petclinic (Deployment)</text>
+  <text x="615" y="124" text-anchor="middle" font-size="9.5">NodePort 30080 · sondes Actuator</text>
+  <rect x="560" y="172" width="160" height="54" rx="5" fill="#fff" stroke="#333"/>
+  <text x="640" y="192" text-anchor="middle" font-weight="bold">MySQL 26.10</text>
+  <text x="640" y="207" text-anchor="middle" font-size="9.5">ClusterIP · PVC 1 Gi</text>
+  <line x1="640" y1="140" x2="640" y2="170" stroke="#333" marker-end="url(#ar)"/>
+
+  <rect x="490" y="262" width="248" height="140" rx="6" fill="#fff" stroke="#999"/>
+  <text x="498" y="277" font-size="9.5" font-weight="bold">namespace monitoring</text>
+  <rect x="505" y="300" width="104" height="50" rx="5" fill="#fff" stroke="#333"/>
+  <text x="557" y="320" text-anchor="middle" font-weight="bold">Prometheus</text>
+  <text x="557" y="335" text-anchor="middle" font-size="9.5">3.16 · 3 alertes</text>
+  <rect x="624" y="300" width="100" height="50" rx="5" fill="#fff" stroke="#333"/>
+  <text x="674" y="320" text-anchor="middle" font-weight="bold">Grafana</text>
+  <text x="674" y="335" text-anchor="middle" font-size="9.5">12.4 · :30300</text>
+  <line x1="624" y1="325" x2="611" y2="325" stroke="#333" marker-end="url(#ar)"/>
+  <line x1="528" y1="300" x2="528" y2="142" stroke="#333" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+  <text x="533" y="256" font-size="9">scrape /actuator/prometheus</text>
+
+  <polyline points="262,298 262,330 482,330 482,128 508,128" fill="none" stroke="#910014" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="296" y="345" font-size="9.5" fill="#910014">deploy.sh + smoke tests</text>
+  <polyline points="428,248 458,248 458,104 508,104" fill="none" stroke="#333" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+  <text x="453" y="222" font-size="9" transform="rotate(-90 453 222)">pull image</text>
+</svg>
+    <div class="caption fcap">Architecture de la chaîne CI/CD (composants, flux et ports)</div>
+  </figure>
+
+  <h3 id="s2-2">Composants</h3>
+  <table>
+    <thead><tr><th style="width:22%">Composant</th><th style="width:18%">Version</th><th>Rôle dans la chaîne</th></tr></thead>
+    <tbody>
+      <tr><td>GitHub</td><td>—</td><td>Code source, pull requests, revues, protection des branches (ruleset)</td></tr>
+      <tr><td>smee.io + smee-client</td><td>5.0.0</td><td>Relaie les webhooks GitHub vers le Jenkins local (pas d'adresse publique)</td></tr>
+      <tr><td>Jenkins</td><td>2.580.3 LTS</td><td>Pipeline multibranche, identifiants (credentials), configuration entièrement as code (JCasC)</td></tr>
+      <tr><td>Docker-in-Docker</td><td>29.10.1</td><td>Démon isolé pour Testcontainers et la construction des images ; le démon de l'hôte n'est jamais utilisé</td></tr>
+      <tr><td>SonarQube Community</td><td>26.11.0</td><td>Analyse statique, couverture JaCoCo, Quality Gate <code>petclinic-gate</code></td></tr>
+      <tr><td>Nexus Repository</td><td>3.98.3</td><td>Dépôts Maven (releases, snapshots) et registre Docker privé</td></tr>
+      <tr><td>Minikube</td><td>1.39 (K8s 1.37.0)</td><td>Cluster Kubernetes local : application, MySQL, supervision</td></tr>
+      <tr><td>Prometheus / Grafana</td><td>3.16.0 / 12.4.16</td><td>Collecte des métriques et alertes / tableau de bord</td></tr>
+      <tr><td>Dependency-Check / Trivy</td><td>13.0.0 / 0.76.2</td><td>Vulnérabilités des dépendances (NVD) / de l'image Docker</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Composants de la chaîne et versions figées</div>
+
+  <h3 id="s2-3">Flux et environnements</h3>
+  <p>Un <em>push</em> ou une pull request déclenche un webhook signé, relayé par smee.io vers Jenkins.
+  Jenkins construit et teste dans Docker-in-Docker, envoie l'analyse à SonarQube et attend le résultat
+  du Quality Gate par un webhook de retour. Sur <code>main</code> et sur les tags seulement, il publie le
+  jar et l'image dans Nexus puis déploie sur Minikube avec un compte de service limité ; Minikube tire
+  l'image depuis Nexus avec un compte en lecture seule. Jenkins renvoie un statut de commit à GitHub.</p>
+
+  <table>
+    <thead><tr><th>Environnement</th><th>Où</th><th>Base de données</th><th>Déployé par</th></tr></thead>
+    <tbody>
+      <tr><td>Poste de développement</td><td><code>./mvnw spring-boot:run</code></td><td>H2 en mémoire</td><td>développeur</td></tr>
+      <tr><td>Tests du pipeline</td><td>Docker-in-Docker</td><td>MySQL Testcontainers (jetable)</td><td>pipeline</td></tr>
+      <tr><td>Compose</td><td><code>docker-compose.yml</code></td><td>conteneur MySQL + volume</td><td>développeur</td></tr>
+      <tr><td>Minikube</td><td>namespace <code>petclinic</code></td><td>MySQL + PVC</td><td>pipeline (<code>main</code>, tags)</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Environnements</div>
+
+  <h3 id="s2-4">Stratégie Git et responsabilités</h3>
+  <ul>
+    <li><code>main</code> : code livré ; <code>develop</code> : intégration ; <code>feature/*</code>, <code>fix/*</code>, <code>docs/*</code> : une tâche chacune.</li>
+    <li>Fusion uniquement par pull request avec une approbation ; push forcé et suppression interdits (ruleset GitHub <code>protect-main-develop</code>).</li>
+    <li>Livraison : pull request <code>develop</code> → <code>main</code>, puis tag annoté <code>vX.Y.Z</code> sur <code>main</code>.</li>
+    <li>Messages de commit conventionnels (<code>feat</code>, <code>fix</code>, <code>ci</code>, <code>docs</code>…) ; 23 pull requests fusionnées.</li>
+  </ul>
+  <p>La répartition des tâches et les contributions de chaque membre figurent en annexe A.</p>
+
+  <h3 class="plain">Conclusion</h3>
+  <p>Toute la chaîne est décrite par du code versionné : la composition Docker des outils, la
+  configuration de Jenkins, le pipeline, les manifests Kubernetes et la supervision. Elle peut être
+  reconstruite à l'identique à partir du dépôt et d'un fichier de secrets local.</p>
+</section>
+
+<!-- ===================================================================== CHAPITRE 3 -->
+<section class="chapter" id="ch3">
+  <div class="ch-label">Chapitre 3</div>
+  <h2>Mise en œuvre de l'intégration continue</h2>
+
+  <h3 class="plain">Introduction</h3>
+  <p>Ce chapitre décrit le <code>Jenkinsfile</code>, les déclencheurs, la construction et la gestion des
+  versions, puis les exécutions réelles du pipeline.</p>
+
+  <h3 id="s3-1">Le pipeline déclaratif</h3>
+  <p>Le <code>Jenkinsfile</code> à la racine du dépôt est exécuté par un job <em>Multibranch Pipeline</em>
+  créé par code (Job DSL). Les étapes suivent l'ordre imposé par le cahier des charges ; un pipeline
+  déclaratif s'arrête à la première étape en échec et saute toutes les suivantes.</p>
+
+  <figure>
+<svg viewBox="0 0 760 170" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans, Arial, sans-serif" font-size="10">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <g>
+    <rect x="5" y="20" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="51" y="38" text-anchor="middle" font-weight="bold">1 Checkout</text><text x="51" y="53" text-anchor="middle" font-size="8.5">version</text>
+    <rect x="113" y="20" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="159" y="38" text-anchor="middle" font-weight="bold">2 Build</text><text x="159" y="53" text-anchor="middle" font-size="8.5">compile, nohttp</text>
+    <rect x="221" y="20" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="267" y="38" text-anchor="middle" font-weight="bold">3 Unit tests</text><text x="267" y="53" text-anchor="middle" font-size="8.5">Surefire</text>
+    <rect x="329" y="20" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="375" y="38" text-anchor="middle" font-weight="bold">4 Integration</text><text x="375" y="53" text-anchor="middle" font-size="8.5">Failsafe, MySQL</text>
+    <rect x="437" y="20" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="483" y="38" text-anchor="middle" font-weight="bold">5 SonarQube</text><text x="483" y="53" text-anchor="middle" font-size="8.5">analyse + JaCoCo</text>
+    <rect x="545" y="20" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="591" y="38" text-anchor="middle" font-weight="bold">6 Quality Gate</text><text x="591" y="53" text-anchor="middle" font-size="8.5">abortPipeline</text>
+    <rect x="653" y="20" width="100" height="44" rx="4" fill="#fff" stroke="#333"/><text x="703" y="38" text-anchor="middle" font-weight="bold">7 Dep.-Check</text><text x="703" y="53" text-anchor="middle" font-size="8.5">CVSS ≥ 7 bloque</text>
+    <line x1="97" y1="42" x2="111" y2="42" stroke="#333" marker-end="url(#ar2)"/><line x1="205" y1="42" x2="219" y2="42" stroke="#333" marker-end="url(#ar2)"/><line x1="313" y1="42" x2="327" y2="42" stroke="#333" marker-end="url(#ar2)"/><line x1="421" y1="42" x2="435" y2="42" stroke="#333" marker-end="url(#ar2)"/><line x1="529" y1="42" x2="543" y2="42" stroke="#333" marker-end="url(#ar2)"/><line x1="637" y1="42" x2="651" y2="42" stroke="#333" marker-end="url(#ar2)"/>
+    <path d="M703 64 L703 80 L51 80 L51 96" fill="none" stroke="#333" marker-end="url(#ar2)"/>
+    <rect x="5" y="98" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="51" y="116" text-anchor="middle" font-weight="bold">8 Package</text><text x="51" y="131" text-anchor="middle" font-size="8.5">jar archivé</text>
+    <rect x="113" y="98" width="92" height="44" rx="4" fill="#fff" stroke="#910014" stroke-width="1.6"/><text x="159" y="116" text-anchor="middle" font-weight="bold">9 Nexus*</text><text x="159" y="131" text-anchor="middle" font-size="8.5">mvn deploy</text>
+    <rect x="221" y="98" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="267" y="116" text-anchor="middle" font-weight="bold">10 Docker build</text><text x="267" y="131" text-anchor="middle" font-size="8.5">image taguée</text>
+    <rect x="329" y="98" width="92" height="44" rx="4" fill="#fff" stroke="#333"/><text x="375" y="116" text-anchor="middle" font-weight="bold">11 Trivy</text><text x="375" y="131" text-anchor="middle" font-size="8.5">HIGH/CRIT bloque</text>
+    <rect x="437" y="98" width="92" height="44" rx="4" fill="#fff" stroke="#910014" stroke-width="1.6"/><text x="483" y="116" text-anchor="middle" font-weight="bold">12 Push image*</text><text x="483" y="131" text-anchor="middle" font-size="8.5">registre Nexus</text>
+    <rect x="545" y="98" width="92" height="44" rx="4" fill="#fff" stroke="#910014" stroke-width="1.6"/><text x="591" y="116" text-anchor="middle" font-weight="bold">13 Deploy*</text><text x="591" y="131" text-anchor="middle" font-size="8.5">Minikube</text>
+    <rect x="653" y="98" width="100" height="44" rx="4" fill="#fff" stroke="#910014" stroke-width="1.6"/><text x="703" y="116" text-anchor="middle" font-weight="bold">14 Smoke tests*</text><text x="703" y="131" text-anchor="middle" font-size="8.5">rollback si échec</text>
+    <line x1="97" y1="120" x2="111" y2="120" stroke="#333" marker-end="url(#ar2)"/><line x1="205" y1="120" x2="219" y2="120" stroke="#333" marker-end="url(#ar2)"/><line x1="313" y1="120" x2="327" y2="120" stroke="#333" marker-end="url(#ar2)"/><line x1="421" y1="120" x2="435" y2="120" stroke="#333" marker-end="url(#ar2)"/><line x1="529" y1="120" x2="543" y2="120" stroke="#333" marker-end="url(#ar2)"/><line x1="637" y1="120" x2="651" y2="120" stroke="#333" marker-end="url(#ar2)"/>
+    <text x="5" y="162" font-size="9"><tspan fill="#910014" font-weight="bold">* cadre rouge</tspan> : uniquement sur main et sur les tags vX.Y.Z (when { anyOf { branch 'main'; buildingTag() } }) ; les autres étapes s'exécutent sur toutes les branches et pull requests.</text>
+  </g>
+</svg>
+    <div class="caption fcap">Les 14 étapes du pipeline, dans l'ordre imposé</div>
+  </figure>
+
+  <table>
+    <thead><tr><th style="width:4%">#</th><th style="width:21%">Étape</th><th style="width:15%">Branches</th><th style="width:30%">Condition de blocage</th><th>Preuve produite</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Checkout</td><td>toutes</td><td>—</td><td>version calculée, nom du build</td></tr>
+      <tr><td>2</td><td>Build</td><td>toutes</td><td>compilation, format, URL <code>http://</code> interdites</td><td>journal Maven</td></tr>
+      <tr><td>3</td><td>Unit tests</td><td>toutes</td><td>un test en échec</td><td>rapport JUnit (Surefire)</td></tr>
+      <tr><td>4</td><td>Integration tests</td><td>toutes</td><td>un test en échec ou aucun test exécuté</td><td>rapport JUnit séparé (Failsafe)</td></tr>
+      <tr><td>5</td><td>SonarQube analysis</td><td>toutes</td><td>—</td><td>projet SonarQube, couverture HTML</td></tr>
+      <tr><td>6</td><td>Quality Gate</td><td>toutes</td><td>gate différent de OK</td><td>statut du gate dans le journal</td></tr>
+      <tr><td>7</td><td>OWASP Dependency-Check</td><td>toutes</td><td>vulnérabilité CVSS ≥ 7</td><td>rapport HTML publié, JSON archivé</td></tr>
+      <tr><td>8</td><td>Package</td><td>toutes</td><td>—</td><td>jar archivé et empreinte (<em>fingerprint</em>)</td></tr>
+      <tr><td>9</td><td>Publish to Nexus</td><td><code>main</code>, tags</td><td>publication refusée (version déjà livrée)</td><td>artéfact dans Nexus</td></tr>
+      <tr><td>10</td><td>Docker build</td><td>toutes</td><td>—</td><td>image, utilisateur, taille</td></tr>
+      <tr><td>11</td><td>Trivy image scan</td><td>toutes</td><td>vulnérabilité HIGH ou CRITICAL</td><td>tableau dans le journal, JSON archivé</td></tr>
+      <tr><td>12</td><td>Push image</td><td><code>main</code>, tags</td><td>registre injoignable ou tag existant</td><td>image et empreinte dans Nexus</td></tr>
+      <tr><td>13</td><td>Deploy to Minikube</td><td><code>main</code>, tags</td><td>déploiement non terminé en 5 min (retour arrière)</td><td>historique des révisions Kubernetes</td></tr>
+      <tr><td>14</td><td>Smoke tests</td><td><code>main</code>, tags</td><td>un contrôle en échec (retour arrière)</td><td>5 lignes PASS dans le journal</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Étapes, conditions de blocage et preuves</div>
+
+  <p>Deux extraits commentés illustrent les choix principaux ; le fichier complet est commenté étape
+  par étape dans le dépôt.</p>
+<pre><code><span class="c">// Étape 4 : tests d'intégration sur une base MySQL Testcontainers (dans Docker-in-Docker).
+// test-compile + objectifs Failsafe : les tests unitaires ne sont pas rejoués.
+// failIfNoTests : ne trouver aucune classe *IT est un échec, jamais un succès silencieux.</span>
+sh './mvnw $MAVEN_ARGS test-compile jacoco:prepare-agent-integration \
+      failsafe:integration-test failsafe:verify -DfailIfNoTests=true'
+
+<span class="c">// Étape 6 : SonarQube calcule le gate puis rappelle Jenkins par webhook ; un gate en échec
+// interrompt le pipeline : rien n'est empaqueté, publié ni déployé.</span>
+timeout(time: 10, unit: 'MINUTES') { waitForQualityGate abortPipeline: true }</code></pre>
+<pre><code><span class="c">// Étape 12 : identifiant masqué, configuration Docker temporaire supprimée à la sortie :
+// le mot de passe n'est jamais conservé sur disque.</span>
+stage('Push image') {
+  when { anyOf { branch 'main'; buildingTag() } }
+  steps {
+    withCredentials([usernamePassword(credentialsId: 'nexus-deployer',
+                     usernameVariable: 'NEXUS_USER', passwordVariable: 'NEXUS_PASSWORD')]) {
+      sh '''export DOCKER_CONFIG="$(mktemp -d)"
+            trap 'docker logout "$REGISTRY"; rm -rf "$DOCKER_CONFIG"' EXIT
+            echo "$NEXUS_PASSWORD" | docker login -u "$NEXUS_USER" --password-stdin "$REGISTRY"
+            docker push "$IMAGE"'''
+    } } }</code></pre>
+
+  <h3 id="s3-2">Déclencheurs</h3>
+  <p>GitHub envoie un webhook à chaque <em>push</em>, pull request et tag. Comme Jenkins tourne sur le
+  poste sans adresse publique, un canal smee.io relaie ces requêtes vers <code>/github-webhook/</code> ;
+  leur signature HMAC est vérifiée avec un secret partagé, ce qui empêche de déclencher un build par
+  une requête forgée. Pour chaque pull request, Jenkins construit le résultat de la fusion avec la
+  branche cible et publie un statut de commit visible dans GitHub. L'indexation des branches sert de
+  filet de sécurité si un webhook est perdu (cas rencontré une fois, § 8.2).</p>
+
+  <h3 id="s3-3">Construction et versions</h3>
+  <ul>
+    <li>Build non interactif : <code>./mvnw -B -ntp</code> ; versions des dépendances fixées par le BOM Spring Boot, plugins épinglés.</li>
+    <li>Version de chaque build : <code>&lt;version pom&gt;-&lt;numéro de build&gt;-&lt;sha court&gt;</code>, par exemple <code>4.2.0-SNAPSHOT-5-edd9894</code>.</li>
+    <li>Sur un tag <code>vX.Y.Z</code>, le pom est passé à <code>X.Y.Z</code> dans l'espace de travail du build (<code>versions:set</code>) : c'est cette version qui est publiée dans <code>maven-releases</code>.</li>
+    <li>La même valeur se retrouve dans le manifeste du jar, dans <code>/actuator/info</code> (version, numéro de build, commit), dans le tag de l'image et dans la cause de changement Kubernetes.</li>
+  </ul>
+
+  <h3 id="s3-4">Exécutions</h3>
+  <table>
+    <thead><tr><th>Build Jenkins</th><th>Déclenchement</th><th>Durée</th><th>Résultat</th></tr></thead>
+    <tbody>
+      <tr><td><code>main</code> #3 <code>4.1.0-SNAPSHOT-3-b04b0d5</code></td><td>fusion release 4.1.0</td><td>—</td><td class="ok">Succès : premier déploiement par Jenkins</td></tr>
+      <tr><td><code>PR-22</code> #1 <code>4.2.0-SNAPSHOT-1-f8298ad</code></td><td>pull request de release</td><td>3,0 min</td><td class="ok">Succès (sans publication ni déploiement)</td></tr>
+      <tr><td><code>main</code> #4 <code>4.2.0-SNAPSHOT-4-edd9894</code></td><td>fusion release 4.2.0</td><td>3,2 min</td><td class="ko">Échec à Push image (incident § 8.2)</td></tr>
+      <tr><td><code>main</code> #5 <code>4.2.0-SNAPSHOT-5-edd9894</code></td><td>relance après correction</td><td>3,5 min</td><td class="ok">Succès, 14 étapes</td></tr>
+      <tr><td><code>v4.2.0</code> #1 <code>4.2.0</code></td><td>tag (webhook)</td><td>3,8 min</td><td class="ok">Succès : release publiée, déployée, testée</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Exécutions marquantes du pipeline (historique complet dans Jenkins)</div>
+
+  <figure data-shot="jenkins-stage-view-tag.png" data-caption="Stage View du build du tag <code>v4.2.0</code> : les 14 étapes en vert (capture du 29/11/2026 à 22:41 UTC)"></figure>
+
+  <h3 class="plain">Conclusion</h3>
+  <p>Le pipeline est entièrement décrit dans le dépôt, déclenché sans intervention et identifie chaque
+  build de façon unique. Le chapitre suivant détaille les tests qui le rendent bloquant.</p>
+</section>
+
+<!-- ===================================================================== CHAPITRE 4 -->
+<section class="chapter" id="ch4">
+  <div class="ch-label">Chapitre 4</div>
+  <h2>Validation automatisée</h2>
+
+  <h3 class="plain">Introduction</h3>
+  <p>La validation repose sur trois niveaux de tests exécutés par le pipeline : unitaires, intégration
+  et fumée. Ce chapitre présente la matrice de tests, les données, les rapports, la couverture et la
+  démonstration du blocage.</p>
+
+  <h3 id="s4-1">Matrice de tests</h3>
+  <table>
+    <thead><tr><th style="width:13%">Niveau</th><th style="width:20%">Outils</th><th style="width:28%">Classes de l'équipe</th><th>Scénarios</th><th style="width:16%">Rapport</th></tr></thead>
+    <tbody>
+      <tr><td>Unitaire</td><td>JUnit 5, Mockito, Surefire</td><td><code>OwnerControllerUnitTest</code> (8), <code>PetControllerUnitTest</code> (4), <code>VisitControllerUnitTest</code> (4), <code>WelcomeControllerTests</code></td><td>16 nouveaux scénarios sur 3 contrôleurs, dont des cas d'erreur (propriétaire inexistant, validation) ; 98 tests au total</td><td><code>surefire-reports</code></td></tr>
+      <tr><td>Intégration</td><td>Failsafe, Testcontainers MySQL 26.10</td><td><code>OwnerRegistrationIT</code> (3), <code>PetAndVisitIT</code> (4), <code>HomeDashboardIT</code> (3)</td><td>Contrôleur ↔ service ↔ MySQL : création puis relecture d'un propriétaire, animal visible sur la fiche, visite enregistrée, saisies invalides rejetées sans rien persister, protection contre l'affectation de masse</td><td><code>failsafe-reports</code> (séparé)</td></tr>
+      <tr><td>Fumée</td><td><code>scripts/smoke-test.sh</code> (curl)</td><td>—</td><td>5 contrôles : santé, disponibilité (base joignable), recherche de propriétaires, vétérinaires, commit déployé</td><td>journal du build</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Matrice des tests automatisés</div>
+
+  <h3 id="s4-2">Données de test</h3>
+  <p>Les tests d'intégration démarrent un conteneur MySQL neuf (Testcontainers), initialisé avec le
+  schéma et le jeu de données de l'application (10 propriétaires, 13 animaux, 4 visites,
+  6 vétérinaires) ; les comptages sont vérifiés comme des bornes inférieures car les tests ajoutent des
+  lignes. Les tests de fumée s'appuient sur les mêmes données (propriétaires « Davis », vétérinaire
+  « James Carter »).</p>
+
+  <h3 id="s4-3">Rapports et couverture</h3>
+  <p>Chaque niveau produit son rapport JUnit, archivé et affiché par Jenkins (tendance des tests par
+  build). JaCoCo mesure la couverture séparément pour les tests unitaires et d'intégration ; les deux
+  rapports XML sont envoyés à SonarQube et les rapports HTML sont publiés dans le build.</p>
+  <table>
+    <thead><tr><th>Mesure</th><th>Seuil</th><th>Valeur</th></tr></thead>
+    <tbody>
+      <tr><td>Couverture globale (unitaires + intégration)</td><td>≥ 60 %</td><td class="ok">95,8 %</td></tr>
+      <tr><td>Couverture du nouveau code</td><td>≥ 80 %</td><td class="ok">92,3 %</td></tr>
+      <tr><td>Tests unitaires / intégration (build <code>v4.2.0</code>)</td><td>100 % de réussite</td><td class="ok">98 / 10, 0 échec</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Couverture et résultats</div>
+  <p>Seules deux classes sont exclues de la couverture : <code>PetClinicApplication</code> (point
+  d'entrée) et <code>PetClinicRuntimeHints</code> (indications pour l'image native), qui ne contiennent
+  aucune logique métier.</p>
+
+  <figure data-shot="jenkins-tests.png" class="small" data-caption="Résultats des tests unitaires et d'intégration publiés par Jenkins (capture du 29/11/2026 à 22:41 UTC)"></figure>
+
+  <h3 id="s4-4">Démonstration du blocage</h3>
+  <p>La branche <code>demo/failing-test</code> contient un seul commit qui fait échouer un test unitaire
+  (message de succès attendu erroné dans <code>OwnerControllerUnitTest</code>). Elle n'est jamais
+  fusionnée. Son build s'arrête à l'étape <strong>Unit tests</strong> et toutes les étapes suivantes sont
+  sautées : rien n'est analysé, empaqueté, publié ni déployé. Le même mécanisme a bloqué de vrais
+  builds : un Quality Gate en échec (§ 5.1), une vulnérabilité CVSS 9,8 (§ 7.3) et une URL
+  <code>http://</code> dans une documentation (§ 8.2).</p>
+
+  <figure data-shot="jenkins-blocking-failure.png" class="small" data-caption="Build de <code>demo/failing-test</code> : étape Unit tests en échec, étapes suivantes sautées (capture du 29/11/2026 à 22:42 UTC)"></figure>
+
+  <h3 class="plain">Conclusion</h3>
+  <p>Les trois niveaux de tests sont automatisés et bloquants, avec des rapports séparés et une
+  couverture mesurée bien au-delà de l'objectif.</p>
+</section>
+
+<!-- ===================================================================== CHAPITRE 5 -->
+<section class="chapter" id="ch5">
+  <div class="ch-label">Chapitre 5</div>
+  <h2>Qualité, artéfacts et conteneurs</h2>
+
+  <h3 class="plain">Introduction</h3>
+  <p>Ce chapitre présente l'analyse SonarQube et son Quality Gate, les corrections réalisées, la
+  gestion des artéfacts dans Nexus, puis l'image Docker, Docker Compose et le registre.</p>
+
+  <h3 id="s5-1">SonarQube et Quality Gate</h3>
+  <p>Le gate <code>petclinic-gate</code> est créé par code (<code>infra/sonarqube/init.sh</code>) et
+  appliqué au projet. Il combine des conditions sur l'ensemble du code et sur le nouveau code, pour
+  bloquer toute régression sans exiger la réécriture du code historique.</p>
+  <table>
+    <thead><tr><th>Condition</th><th>Seuil</th><th>Justification</th></tr></thead>
+    <tbody>
+      <tr><td>Couverture globale</td><td>≥ 60 %</td><td>objectif du cahier des charges</td></tr>
+      <tr><td>Couverture du nouveau code</td><td>≥ 80 %</td><td>tout ajout arrive avec ses tests</td></tr>
+      <tr><td>Lignes dupliquées</td><td>≤ 3 %</td><td>éviter le copier-coller</td></tr>
+      <tr><td>Notes de fiabilité et de sécurité</td><td>A</td><td>aucun bogue ni vulnérabilité majeurs</td></tr>
+      <tr><td>Nouvelles anomalies</td><td>0</td><td>le code ajouté est propre</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Conditions du Quality Gate personnalisé</div>
+  <p>Le gate a réellement bloqué : lors de la première analyse (note de sécurité D), et sur une pull
+  request de refonte de l'interface (note de fiabilité C due à une comparaison de dates sans fuseau
+  dans un test) ; dans les deux cas, la correction a été faite avant la fusion.</p>
+
+  <figure data-shot="sonar-overview.png" data-caption="Projet SonarQube : Quality Gate « Passed », couverture et notes (capture du 30/11/2026 à 00:33 UTC)"></figure>
+
+  <h3 id="s5-2">Avant / après les corrections</h3>
+  <table>
+    <thead><tr><th>Mesure</th><th>Première analyse</th><th>Après corrections</th></tr></thead>
+    <tbody>
+      <tr><td>Quality Gate</td><td class="ko">ERROR</td><td class="ok">OK</td></tr>
+      <tr><td>Note de sécurité</td><td class="ko">D</td><td class="ok">A</td></tr>
+      <tr><td>Vulnérabilités</td><td>10</td><td>0</td></tr>
+      <tr><td>Anomalies bloquantes / élevées</td><td>3 / 15</td><td>0 / 0</td></tr>
+      <tr><td>Anomalies ouvertes (toutes)</td><td>48</td><td>22 (maintenabilité, sévérité moyenne ou faible, code d'origine)</td></tr>
+      <tr><td>Couverture</td><td>94,6 %</td><td>95,8 %</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">SonarQube avant et après corrections (<code>docs/evidence/sonar-0*.md</code>)</div>
+
+  <h3 id="s5-3">Corrections réalisées</h3>
+  <p>La correction principale concerne la règle <code>java:S4684</code> (10 occurrences, sécurité,
+  sévérité élevée) : les contrôleurs liaient les formulaires web directement aux entités JPA. Nous
+  avons <strong>reproduit la faille</strong> avant de la corriger : une requête valide d'ajout d'animal,
+  complétée par des paramètres <code>firstName=Hacked</code>, renommait le propriétaire en base. Les
+  requêtes sont désormais liées à des objets de formulaire (<code>OwnerForm</code>, <code>PetForm</code>,
+  <code>VisitForm</code>) qui n'exposent que les champs affichés ; le test d'intégration
+  <code>addPetRequestCannotModifyTheOwner</code> échouait avant la correction et passe après. Les routes,
+  les vues et les messages sont inchangés. Les autres corrections portent sur des tests sans
+  assertion, des chaînes répétées et des dates sans fuseau explicite.</p>
+
+  <h3 id="s5-4">Nexus : artéfacts et versions</h3>
+  <table>
+    <thead><tr><th style="width:22%">Dépôt</th><th style="width:30%">Contenu</th><th>Règle</th></tr></thead>
+    <tbody>
+      <tr><td><code>maven-releases</code></td><td><code>4.0.0</code>, <code>4.1.0</code>, <code>4.2.0</code></td><td>publiées par les tags ; redéploiement refusé (version immuable)</td></tr>
+      <tr><td><code>maven-snapshots</code></td><td><code>X.Y.Z-SNAPSHOT</code> horodatées</td><td>publiées par les builds de <code>main</code></td></tr>
+      <tr><td><code>docker-hosted</code></td><td><code>4.2.0</code>, <code>4.2.0-SNAPSHOT-5-edd9894</code>…</td><td>registre privé (port 8082), tag existant non écrasable</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Dépôts Nexus</div>
+  <p>Le <code>settings.xml</code> de Maven est fourni par le plugin Config File Provider et ne contient
+  aucun secret : l'identifiant <code>nexus-deployer</code> y est injecté uniquement pendant l'étape de
+  publication. Deux comptes au moindre privilège sont utilisés : <code>jenkins-deployer</code> (publication
+  seulement) et <code>k8s-puller</code> (lecture seule, pour Kubernetes). Coordonnées Maven :
+  <code>org.springframework.samples:spring-petclinic:&lt;version&gt;</code>.</p>
+
+  <figure data-shot="nexus-releases.png" class="small" data-caption="Nexus : versions publiées dans <code>maven-releases</code> (capture du 30/11/2026 à 00:33 UTC)"></figure>
+
+  <h3 id="s5-5">Image Docker, Compose et registre</h3>
+  <table>
+    <thead><tr><th style="width:26%">Choix</th><th>Mise en œuvre et justification</th></tr></thead>
+    <tbody>
+      <tr><td>Image multi-étapes</td><td>étape de construction avec le JDK, image finale avec le JRE seul : pas d'outil de compilation en production</td></tr>
+      <tr><td>Image de base</td><td><code>eclipse-temurin:17.0.21.1_2-jre-alpine</code> figée par son empreinte <code>sha256</code> : build reproductible, environ 67 Mo</td></tr>
+      <tr><td>Durcissement</td><td>utilisateur non root (uid 10001), <code>HEALTHCHECK</code> sur <code>/actuator/health</code>, <code>.dockerignore</code> qui ne laisse passer que le jar</td></tr>
+      <tr><td>Tags</td><td>version exacte du build (<code>4.2.0</code>, <code>4.2.0-SNAPSHOT-5-edd9894</code>), jamais seulement <code>latest</code> ; étiquettes OCI (version, commit, date)</td></tr>
+      <tr><td>Registre</td><td>Nexus <code>docker-hosted</code> local plutôt que Docker Hub : images privées, mêmes droits que les artéfacts Maven, aucune dépendance à un service externe</td></tr>
+      <tr><td>Compose</td><td><code>docker-compose.yml</code> : application + MySQL, sondes de santé, configuration lue dans <code>.env</code> (modèle <code>.env.example</code> sans valeur réelle)</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Conteneurisation</div>
+
+  <figure data-shot="nexus-docker.png" class="small" data-caption="Registre Nexus : tags de l'image <code>spring-petclinic</code> (capture du 30/11/2026 à 00:34 UTC)"></figure>
+
+  <h3 class="plain">Conclusion</h3>
+  <p>Le code livré respecte un gate exigeant, chaque artéfact est versionné et immuable, et l'image est
+  durcie et traçable jusqu'au commit.</p>
+</section>
+
+<!-- ===================================================================== CHAPITRE 6 -->
+<section class="chapter" id="ch6">
+  <div class="ch-label">Chapitre 6</div>
+  <h2>Déploiement Kubernetes</h2>
+
+  <h3 class="plain">Introduction</h3>
+  <p>Ce chapitre décrit les manifests, le stockage, la configuration et les services, puis les preuves
+  de fonctionnement et les procédures de reprise.</p>
+
+  <h3 id="s6-1">Manifests</h3>
+  <table>
+    <thead><tr><th style="width:30%">Fichier</th><th>Objet et points clés</th></tr></thead>
+    <tbody>
+      <tr><td><code>k8s/namespace.yaml</code></td><td>Namespace <code>petclinic</code>, Pod Security « restricted » (avertissement et audit)</td></tr>
+      <tr><td><code>k8s/ci/jenkins-deployer.yaml</code></td><td>Compte de service, Role et RoleBinding de Jenkins : un seul namespace, ni suppression, ni <code>exec</code></td></tr>
+      <tr><td><code>k8s/mysql/</code></td><td>PVC 1 Gi (ReadWriteOnce), Deployment (stratégie Recreate), Service ClusterIP</td></tr>
+      <tr><td><code>k8s/app/configmap.yaml</code></td><td>Profil <code>mysql</code>, URL JDBC, groupes de sondes, arrêt gracieux</td></tr>
+      <tr><td><code>k8s/app/deployment.yaml</code></td><td>Conteneur d'initialisation <code>wait-for-mysql</code>, sondes, ressources, <code>securityContext</code>, mise à jour progressive</td></tr>
+      <tr><td><code>k8s/app/service.yaml</code></td><td>Service NodePort 30080</td></tr>
+      <tr><td><code>k8s/secret.example.yaml</code></td><td>Modèle de Secret avec des valeurs fictives (le vrai Secret est créé par le pipeline)</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Manifests Kubernetes</div>
+
+  <h3 id="s6-2">Stockage, configuration et services</h3>
+  <ul>
+    <li><strong>Stockage</strong> : les données MySQL sont sur la PVC <code>mysql-data</code> ; elles survivent au redémarrage du pod et aux déploiements de l'application (vérifié à chaque release).</li>
+    <li><strong>Configuration</strong> : paramètres non sensibles dans la ConfigMap ; identifiants MySQL et du registre dans les Secrets <code>petclinic-db</code> et <code>nexus-registry</code>, créés par <code>scripts/deploy.sh</code> à partir des identifiants Jenkins, via des fichiers temporaires, jamais sur une ligne de commande.</li>
+    <li><strong>Sondes</strong> : <code>startupProbe</code> (jusqu'à 3 min au premier démarrage), <code>livenessProbe</code> sur <code>/actuator/health/liveness</code> (ne dépend pas de la base), <code>readinessProbe</code> sur <code>/actuator/health/readiness</code> (inclut la base).</li>
+    <li><strong>Ressources et sécurité</strong> : requêtes 250m / 512 Mi, limites 1 CPU / 768 Mi ; utilisateur non root, système de fichiers racine en lecture seule, toutes les capacités retirées, profil seccomp <code>RuntimeDefault</code>, aucun jeton de compte de service monté.</li>
+    <li><strong>Mise à jour progressive</strong> : <code>maxSurge: 1</code>, <code>maxUnavailable: 0</code> : le nouveau pod doit être prêt avant l'arrêt de l'ancien ; 10 révisions conservées pour le retour arrière.</li>
+  </ul>
+
+  <h3 id="s6-3">Preuves de fonctionnement</h3>
+  <p>Après la release <code>4.2.0</code>, l'état du cluster est le suivant (commandes exécutées avec le
+  contexte administrateur) :</p>
+<pre><code>$ kubectl -n petclinic get pods
+NAME                         READY   STATUS    RESTARTS   AGE
+mysql-8486cc7489-v9k5j       1/1     Running   3          7h32m
+petclinic-76ffdbf5fb-dnddq   1/1     Running   0          52s
+
+$ kubectl -n petclinic rollout history deployment/petclinic
+10        Jenkins spring-petclinic/main #5 - 4.2.0-SNAPSHOT-5-edd9894
+11        Jenkins spring-petclinic/v4.2.0 #1 - 4.2.0
+
+$ curl -s http://petclinic:30080/actuator/info        <span class="c"># depuis le réseau de la CI</span>
+{"git":{"commit":{"id":"edd9894"}},"build":{"version":"4.2.0","number":"1",...}}</code></pre>
+  <p>Les cinq tests de fumée du build <code>v4.2.0</code> #1 sont passés (extrait en annexe C). La chaîne
+  de traçabilité est complète : tag <code>v4.2.0</code> → commit <code>edd9894</code> → build Jenkins →
+  jar dans <code>maven-releases</code> → image <code>4.2.0</code> (empreinte <code>sha256:c188aeff…</code>) →
+  révision Kubernetes 11 → <code>/actuator/info</code> du pod en service.</p>
+
+  <figure data-shot="app-home.png" class="small" data-caption="Application déployée sur Minikube (version 4.2.0) (capture du 30/11/2026 à 00:34 UTC)"></figure>
+
+  <h3 id="s6-4">Reprise : retour arrière et sauvegarde</h3>
+  <p>Le retour arrière (<code>scripts/rollback.sh</code>, <code>kubectl rollout undo</code>) est automatique
+  quand un déploiement ne se termine pas ou quand les tests de fumée échouent.</p>
+  <table>
+    <thead><tr><th>Test de reprise</th><th>Résultat</th></tr></thead>
+    <tbody>
+      <tr><td>Déploiement d'une image inexistante (<code>ErrImagePull</code>)</td><td class="ok">diagnostic affiché, retour automatique à 4.0.0, application disponible tout du long</td></tr>
+      <tr><td>Retour arrière manuel après une mise à jour</td><td class="ok">version précédente restaurée, données conservées</td></tr>
+      <tr><td>Démarrage à froid du cluster</td><td class="ok">l'application attend MySQL au lieu de redémarrer en boucle</td></tr>
+      <tr><td>Sauvegarde, perte totale des données, restauration (<code>mysqldump</code>)</td><td class="ok">sauvegarde en 1,8 s, restauration en 23,5 s, comptages identiques, tests de fumée 5/5</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Tests de reprise réalisés (<code>docs/KUBERNETES.md</code>, <code>docs/RUNBOOK.md</code>)</div>
+  <p>Le premier essai de restauration a échoué sur l'état GTID contenu dans la sauvegarde
+  (<code>ERROR 3546</code>), sans rien modifier ; l'option <code>--set-gtid-purged=OFF</code> a corrigé le script.</p>
+
+  <h3 class="plain">Conclusion</h3>
+  <p>L'application et sa base sont déployées par le pipeline avec une configuration externalisée, des
+  sondes et un contexte de sécurité restreint ; le retour arrière et la restauration sont prouvés.</p>
+</section>
+
+<!-- ===================================================================== CHAPITRE 7 -->
+<section class="chapter" id="ch7">
+  <div class="ch-label">Chapitre 7</div>
+  <h2>Observabilité et sécurité</h2>
+
+  <h3 class="plain">Introduction</h3>
+  <p>Ce chapitre présente les métriques, le tableau de bord et les alertes, puis les contrôles de
+  sécurité du pipeline, la gestion des secrets et les vulnérabilités corrigées.</p>
+
+  <h3 id="s7-1">Métriques et tableau de bord</h3>
+  <p>L'application expose <code>/actuator/prometheus</code> grâce à <code>micrometer-registry-prometheus</code> ;
+  seuls les points <code>health</code>, <code>info</code> et <code>prometheus</code> sont exposés (ni
+  <code>env</code>, ni <code>heapdump</code>). Prometheus, déployé dans le namespace <code>monitoring</code> sans
+  exposition externe, collecte l'application toutes les 15 s. Grafana est provisionné par code : source
+  de données et tableau de bord <code>monitoring/grafana-dashboard.json</code>, mot de passe
+  administrateur lu dans un Secret.</p>
+  <table>
+    <thead><tr><th style="width:30%">Panneau</th><th>Métrique</th></tr></thead>
+    <tbody>
+      <tr><td>Disponibilité, durée de fonctionnement</td><td><code>up</code>, <code>process_uptime_seconds</code></td></tr>
+      <tr><td>Requêtes par seconde, par statut</td><td><code>http_server_requests_seconds_count</code></td></tr>
+      <tr><td>Taux d'erreurs 5xx</td><td>rapport des requêtes 5xx sur le total</td></tr>
+      <tr><td>Latence p50 / p95 / p99</td><td>histogrammes <code>http_server_requests_seconds_bucket</code></td></tr>
+      <tr><td>CPU, mémoire JVM, connexions à la base</td><td><code>process_cpu_usage</code>, <code>jvm_memory_used_bytes</code>, <code>hikaricp_connections</code></td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Panneaux du tableau de bord « Spring PetClinic »</div>
+
+  <figure data-shot="grafana-dashboard.png" data-caption="Tableau de bord Grafana provisionné (capture du 30/11/2026 à 00:35 UTC)"></figure>
+
+  <h3 id="s7-2">Alertes</h3>
+  <table>
+    <thead><tr><th style="width:24%">Règle</th><th style="width:38%">Condition</th><th>Test réalisé</th></tr></thead>
+    <tbody>
+      <tr><td><code>PetclinicDown</code></td><td><code>up == 0</code> pendant 1 min</td><td class="ok">Deployment à 0 réplique : active après 18 s, déclenchée après 1 min, résolue au retour</td></tr>
+      <tr><td><code>PetclinicHighErrorRate</code></td><td>plus de 5 % de réponses 5xx sur 2 min, pendant 1 min</td><td class="ok">330 requêtes dont la moitié sur la page d'erreur : 45 % de 5xx, déclenchée puis résolue</td></tr>
+      <tr><td><code>PetclinicSlowResponses</code></td><td>latence p95 &gt; 1 s pendant 5 min</td><td>règle chargée et évaluée</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Règles d'alerte personnalisées et tests</div>
+
+  <figure data-shot="prometheus-alert-firing.png" data-caption="Alerte déclenchée (état « firing ») dans Prometheus (capture du 30/11/2026 à 00:35 UTC)"></figure>
+
+  <h3 id="s7-3">Contrôles de sécurité du pipeline</h3>
+  <table>
+    <thead><tr><th style="width:20%">Outil</th><th style="width:28%">Règle de blocage</th><th>Résultat</th></tr></thead>
+    <tbody>
+      <tr><td>OWASP Dependency-Check 13.0.0</td><td>CVSS ≥ 7 (HIGH ou CRITICAL) sur les dépendances livrées</td><td>Premier passage <strong>bloqué</strong> par CVE-2022-31691 (CVSS 9,8) ; analysé comme faux positif, exception revue ; aucune autre découverte ≥ 7</td></tr>
+      <tr><td>Trivy 0.76.2</td><td>HIGH ou CRITICAL dans l'image (paquets de l'OS et jars)</td><td>0 HIGH / CRITICAL ; 4 MEDIUM dans Alpine (libexpat, zlib), corrigées dans une version ultérieure</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Contrôles bloquants</div>
+  <p><strong>Pourquoi ces seuils.</strong> HIGH et CRITICAL désignent des vulnérabilités généralement
+  exploitables à distance avec un impact sérieux : en livrer une sciemment n'est pas acceptable. Bloquer
+  sur MEDIUM arrêterait le pipeline pour des découvertes souvent sans correctif, et pousserait l'équipe
+  à contourner le contrôle ; elles sont donc suivies comme risque résiduel. Le même seuil pour les deux
+  outils rend la règle simple : rien de HIGH ou CRITICAL n'est livré.</p>
+  <p><strong>Procédure d'exception.</strong> Une découverte non corrigeable est acceptée seulement par
+  une entrée dans <code>dependency-check-suppressions.xml</code> ou <code>.trivyignore.yaml</code> avec la
+  justification, le responsable et une date d'expiration, ajoutée par une pull request approuvée par un
+  autre membre. À l'expiration, l'outil fait de nouveau échouer le build. L'unique exception actuelle
+  concerne CVE-2022-31691 : elle vise les extensions IDE Spring Tools et a été associée à
+  <code>spring-boot-devtools</code> par erreur ; de plus devtools n'est ni dans le jar ni dans l'image
+  (expiration 2027-06-30).</p>
+
+  <h3 id="s7-4">Gestion des secrets</h3>
+  <ul>
+    <li>Aucun secret dans Git : fichiers <code>.env</code> ignorés, modèles avec des valeurs fictives (<code>.env.example</code>, <code>infra/.env.example</code>, <code>k8s/secret.example.yaml</code>).</li>
+    <li>Identifiants Jenkins injectés par <code>withCredentials</code> et masqués ; Secrets Kubernetes créés au déploiement à partir de ces identifiants.</li>
+    <li>Aucun mot de passe par défaut : Jenkins, SonarQube, Nexus et Grafana sont initialisés par code avec des mots de passe du fichier local.</li>
+    <li>Vérification : <strong>0 occurrence</strong> des valeurs des mots de passe MySQL, des comptes Nexus et de la clé NVD dans le journal du build de release.</li>
+    <li>Moindre privilège : comptes Nexus séparés publication / lecture, compte Kubernetes de Jenkins limité à un namespace.</li>
+  </ul>
+
+  <h3 id="s7-5">Vulnérabilités corrigées et risque résiduel</h3>
+  <table>
+    <thead><tr><th style="width:30%">Vulnérabilité</th><th>Traitement</th></tr></thead>
+    <tbody>
+      <tr><td>Affectation de masse (<code>java:S4684</code>)</td><td class="ok">corrigée par les objets de formulaire, prouvée par un test (§ 5.3)</td></tr>
+      <tr><td>Points Actuator sensibles</td><td class="ok">exposition limitée à <code>health</code>, <code>info</code>, <code>prometheus</code></td></tr>
+      <tr><td>Conteneurs exécutés en root</td><td class="ok">utilisateurs non root, capacités retirées, système de fichiers en lecture seule</td></tr>
+      <tr><td>4 CVE MEDIUM dans Alpine (libexpat ×3, zlib)</td><td class="part">risque résiduel accepté : chemins de code non utilisés par l'application ; à corriger par la prochaine image de base</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Vulnérabilités traitées</div>
+
+  <h3 class="plain">Conclusion</h3>
+  <p>L'application est supervisée avec des alertes testées, et deux contrôles de sécurité bloquants
+  empêchent toute livraison d'une vulnérabilité HIGH ou CRITICAL, avec des exceptions tracées et
+  datées.</p>
+</section>
+
+<!-- ===================================================================== CHAPITRE 8 -->
+<section class="chapter" id="ch8">
+  <div class="ch-label">Chapitre 8</div>
+  <h2>Résultats et limites</h2>
+
+  <h3 class="plain">Introduction</h3>
+  <p>Ce chapitre relie chaque exigence à sa preuve, présente les incidents rencontrés et les choix
+  techniques, puis les limites et les améliorations possibles.</p>
+
+  <h3 id="s8-1">Exigences et preuves</h3>
+  <table>
+    <thead><tr><th style="width:6%">Id</th><th style="width:20%">Exigence</th><th style="width:9%">État</th><th>Preuve principale</th></tr></thead>
+    <tbody>
+      <tr><td>E01</td><td>Git et traçabilité</td><td class="ok">Fait</td><td>Stratégie de branches, ruleset, 23 pull requests, <code>docs/TASKS.md</code></td></tr>
+      <tr><td>E02</td><td>Pipeline as code</td><td class="ok">Fait</td><td><code>Jenkinsfile</code> (14 étapes), webhook, Stage View</td></tr>
+      <tr><td>E03</td><td>Build versionné</td><td class="ok">Fait</td><td><code>4.2.0-SNAPSHOT-5-edd9894</code>, <code>/actuator/info</code></td></tr>
+      <tr><td>E04</td><td>Tests unitaires</td><td class="ok">Fait</td><td>16 nouveaux scénarios, 3 contrôleurs, Mockito, rapport JUnit</td></tr>
+      <tr><td>E05</td><td>Tests d'intégration</td><td class="ok">Fait</td><td>10 tests Testcontainers MySQL, rapport séparé, branche de blocage</td></tr>
+      <tr><td>E06</td><td>SonarQube</td><td class="ok">Fait</td><td>Gate bloquant, 95,8 %, avant / après</td></tr>
+      <tr><td>E07</td><td>Nexus</td><td class="ok">Fait</td><td>Releases 4.0.0 à 4.2.0, snapshots, <code>settings.xml</code> sans secret</td></tr>
+      <tr><td>E08</td><td>Docker et Compose</td><td class="ok">Fait</td><td>Dockerfile durci, tags versionnés, registre Nexus, Compose</td></tr>
+      <tr><td>E09</td><td>Kubernetes</td><td class="ok">Fait</td><td>Manifests, PVC, sondes, Secrets, tests de fumée, retour arrière</td></tr>
+      <tr><td>E10</td><td>Supervision</td><td class="ok">Fait</td><td>Prometheus, Grafana, 3 alertes dont 2 déclenchées</td></tr>
+      <tr><td>E11</td><td>DevSecOps</td><td class="ok">Fait</td><td>Dependency-Check et Trivy bloquants, procédure d'exception</td></tr>
+      <tr><td>E12</td><td>Exploitabilité</td><td class="ok">Fait</td><td><code>README.md</code>, <code>docs/RUNBOOK.md</code>, restauration testée</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Exigences E01 à E12 et preuves (détail : <code>docs/EVIDENCE.md</code>)</div>
+
+  <h3 id="s8-2">Incidents rencontrés</h3>
+  <table>
+    <thead><tr><th style="width:27%">Symptôme</th><th style="width:30%">Diagnostic</th><th>Solution</th></tr></thead>
+    <tbody>
+      <tr><td>Tests d'intégration « réussis » sans s'exécuter</td><td>Failsafe lancé sans classes de test compilées</td><td><code>test-compile</code> et <code>-DfailIfNoTests=true</code></td></tr>
+      <tr><td>Webhook refusé (HTTP 405)</td><td>le relais supprimait la barre finale, la redirection devenait un GET</td><td>paramètre <code>?source=smee</code> dans l'URL cible</td></tr>
+      <tr><td>Publication Nexus refusée (403)</td><td>licence de Nexus Community non acceptée</td><td>acceptation explicite par une variable dédiée</td></tr>
+      <tr><td>Redémarrages de Docker Desktop</td><td>mémoire de WSL épuisée par la pile complète</td><td>limites dans <code>.wslconfig</code> (16 Go, swap)</td></tr>
+      <tr><td>Application en redémarrage en boucle au démarrage à froid</td><td>MySQL pas encore prêt</td><td>conteneur d'initialisation <code>wait-for-mysql</code></td></tr>
+      <tr><td>Grafana 13 en erreur de segmentation</td><td>incompatibilité avec l'environnement d'exécution</td><td>version figée 12.4.16</td></tr>
+      <tr><td>Échec de <code>main</code> #4 à l'étape Push image</td><td>Nexus sain dans le réseau, mais redirection des ports de Docker Desktop perdue</td><td>redémarrage de Nexus (procédure du runbook), relance verte en 6 min ; rien n'a été déployé</td></tr>
+      <tr><td>Push d'une pull request sans build</td><td>webhook reçu mais build non planifié</td><td>indexation manuelle des branches</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Principaux incidents et solutions</div>
+
+  <h3 id="s8-3">Choix techniques</h3>
+  <ul>
+    <li><strong>Docker Desktop et Minikube plutôt que des machines virtuelles</strong> : un seul poste, démarrage rapide, outils décrits dans une composition Docker reproductible.</li>
+    <li><strong>Nexus comme registre Docker</strong> : un seul dépôt d'artéfacts, droits unifiés, images privées.</li>
+    <li><strong>smee.io</strong> pour recevoir les webhooks sans exposer Jenkins sur Internet ; signatures vérifiées.</li>
+    <li><strong>Docker-in-Docker</strong> : les builds ne touchent jamais au démon Docker de l'hôte.</li>
+    <li><strong>Manifests YAML plutôt que Helm</strong> : plus lisibles pour un premier déploiement ; Helm reste une amélioration.</li>
+    <li><strong>MySQL en Deployment</strong> avec un volume : suffisant pour une seule réplique.</li>
+  </ul>
+
+  <h3 id="s8-4">Limites et améliorations</h3>
+  <table>
+    <thead><tr><th style="width:30%">Limite</th><th>Amélioration envisagée</th></tr></thead>
+    <tbody>
+      <tr><td>Un nœud, une réplique de l'application et de MySQL</td><td>plusieurs répliques, StatefulSet MySQL répliqué</td></tr>
+      <tr><td>Pas de détection de secrets dans le pipeline</td><td>étape gitleaks bloquante avant le build</td></tr>
+      <tr><td>Alertes affichées mais non envoyées ; données Prometheus non persistantes</td><td>Alertmanager, volume persistant, annotations de déploiement dans Grafana</td></tr>
+      <tr><td>Analyse SonarQube sur une seule branche (édition Community)</td><td>édition avec analyse des branches et pull requests</td></tr>
+      <tr><td>Builds sur le contrôleur Jenkins, Docker-in-Docker privilégié</td><td>agents séparés</td></tr>
+      <tr><td>Registre en HTTP local (authentification requise)</td><td>TLS sur le registre</td></tr>
+      <tr><td>Sauvegardes manuelles, stockées localement</td><td>planification et stockage distant chiffré</td></tr>
+      <tr><td>4 CVE MEDIUM dans l'image de base</td><td>passage à la prochaine image Temurin Alpine</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Limites connues et améliorations</div>
+
+  <h3 class="plain">Conclusion</h3>
+  <p>Les douze exigences sont satisfaites avec une preuve chacune ; les limites restantes sont connues,
+  documentées et accompagnées d'une piste d'amélioration.</p>
+</section>
+
+<!-- ===================================================================== CONCLUSION -->
+<section class="chapter unnumbered" id="conclusion">
+  <h2>Conclusion générale</h2>
+  <p>Partis d'une application sans aucune chaîne de livraison, nous avons construit une chaîne CI/CD
+  complète, décrite intégralement dans le dépôt : chaque modification est construite, testée sur une
+  vraie base MySQL, analysée par SonarQube, contrôlée par Dependency-Check et Trivy, puis, sur
+  <code>main</code> et sur les tags, publiée dans Nexus, déployée sur Kubernetes, vérifiée par des tests de
+  fumée et supervisée par Prometheus et Grafana.</p>
+  <p>La chaîne a démontré qu'elle protège : elle a bloqué une vulnérabilité critique, un Quality Gate
+  en échec, une URL non sécurisée et un registre injoignable, sans jamais déployer de version
+  partielle. Elle a aussi permis de corriger une faille réelle de l'application et de valider une
+  procédure de restauration.</p>
+  <p>Ce projet nous a appris qu'une chaîne DevOps vaut autant par ses contrôles que par sa traçabilité
+  et sa documentation d'exploitation. Les prochaines étapes naturelles seraient la détection de secrets
+  dans le pipeline, Alertmanager, un déploiement par Helm ou GitOps (Argo CD), et le passage à un
+  cluster à plusieurs nœuds.</p>
+</section>
+
+<!-- ===================================================================== ANNEXES -->
+<section class="chapter unnumbered annex" id="annexes">
+  <h2>Annexes</h2>
+
+  <h3 class="plain" id="a-a">Annexe A — Répartition du travail</h3>
+  <table>
+    <thead><tr><th style="width:24%">Membre</th><th>Contributions</th><th style="width:22%">Preuves</th></tr></thead>
+    <tbody>
+      <tr><td>Youssef Ben Chaouacha</td><td>Stratégie Git, chaîne d'outils (Jenkins, SonarQube, Nexus), pipeline, tests unitaires et d'intégration, corrections SonarQube, Docker et Compose, Kubernetes, supervision, DevSecOps, documentation et releases</td><td>80 commits ; PR #1 à #15, #17, #19 à #23</td></tr>
+      <tr><td>Jasser Fattouhi</td><td>Refonte de l'interface (J3.5) : charte et jetons de design, tous les écrans, page d'accueil avec indicateurs de la clinique et son test d'intégration</td><td>31 commits ; PR #16, #18</td></tr>
+      <tr><td>Iheb Ben Massoud</td><td class="todo">À compléter par l'équipe</td><td class="todo">—</td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Contributions (nombre de commits : <code>git shortlog -sn baseline-upstream..</code>)</div>
+  <p>La fiche de répartition signée et la déclaration d'utilisation d'assistants d'IA sont dans
+  <code>docs/WORK_SPLIT.md</code>.</p>
+
+  <h3 class="plain" id="a-b">Annexe B — Guide de reproduction</h3>
+<pre><code><span class="c"># 1. Chaîne d'outils (Jenkins :8085, SonarQube :9000, Nexus :8081)</span>
+Copy-Item infra/.env.example infra/.env       <span class="c"># puis renseigner les valeurs</span>
+docker compose -f infra/docker-compose.yml up -d --build
+
+<span class="c"># 2. Cluster Minikube et supervision (idempotents)</span>
+bash infra/minikube/setup.sh
+bash infra/minikube/monitoring.sh
+
+<span class="c"># 3. L'application est déployée par le pipeline (main, tags) ; accès :</span>
+minikube -p petclinic service petclinic -n petclinic --url
+minikube -p petclinic service grafana -n monitoring --url
+
+<span class="c"># 4. Exploitation : sauvegarde, restauration, retour arrière</span>
+bash scripts/backup-db.sh
+bash scripts/restore-db.sh backups/&lt;fichier&gt;.sql.gz --yes
+bash scripts/rollback.sh</code></pre>
+  <p>Guides détaillés : <code>README.md</code>, <code>docs/JENKINS.md</code>, <code>docs/KUBERNETES.md</code>,
+  <code>docs/MONITORING.md</code>, <code>docs/SECURITY.md</code>, <code>docs/RUNBOOK.md</code>.</p>
+
+  <h3 class="plain" id="a-c">Annexe C — Extraits des rapports et journaux</h3>
+  <h4>Build Jenkins <code>v4.2.0</code> #1 (horodatage UTC)</h4>
+<pre><code>[2026-11-29T22:02:57Z] [INFO] Tests run: 98, Failures: 0, Errors: 0, Skipped: 0
+[2026-11-29T22:03:29Z] [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0
+[2026-11-29T22:03:40Z] SonarQube task 'e3a6118b-…' completed. Quality gate is 'OK'
+[2026-11-29T22:03:47Z] [INFO] Analysis Complete (3 seconds)          <span class="c"># Dependency-Check</span>
+[2026-11-29T22:04:36Z] │ image.tar (alpine 3.24.4) │ alpine │ 0 │       <span class="c"># Trivy HIGH/CRITICAL</span>
+[2026-11-29T22:04:40Z] 4.2.0: digest: sha256:c188aeff06ef…5586e1 size: 2273
+[2026-11-29T22:05:04Z] deployment "petclinic" successfully rolled out
+[2026-11-29T22:05:05Z] PASS  health is UP
+[2026-11-29T22:05:05Z] PASS  readiness is UP (database reachable)
+[2026-11-29T22:05:06Z] PASS  owner search returns the seeded owners
+[2026-11-29T22:05:06Z] PASS  veterinarians page lists the seeded veterinarians
+[2026-11-29T22:05:06Z] PASS  deployed version is commit edd9894
+[2026-11-29T22:05:06Z] All smoke tests passed
+Finished: SUCCESS</code></pre>
+  <h4>Blocage par Dependency-Check (premier passage, avant l'exception)</h4>
+<pre><code>One or more dependencies were identified with vulnerabilities that have a CVSS
+score greater than or equal to '7.0'
+<span class="c"># découverte en cause : CVE-2022-31691 (CVSS 9,8) sur spring-boot-devtools 4.2.0</span></code></pre>
+  <h4>Restauration de la base (test du runbook)</h4>
+<pre><code>==> Backup written: backups/runbook-cycle.sql.gz (2154 bytes)       <span class="c"># 1,8 s</span>
+<span class="c"># perte simulée : delete from visits; delete from pets; delete from owners;</span>
+==> Stopping the application (no writes during the restore)
+==> Restoring backups/runbook-cycle.sql.gz into deploy/mysql
+==> Starting the application again (1 replica(s))
+deployment "petclinic" successfully rolled out                      <span class="c"># 23,5 s au total</span>
+<span class="c"># comptages avant : 11 owners, 13 pets, 4 visits ; après : identiques</span></code></pre>
+  <p>Rapports complets : artéfacts Jenkins de chaque build (rapports JUnit, couverture, Dependency-Check,
+  <code>trivy-report.json</code>) et <code>docs/evidence/release-4.2.0.md</code>.</p>
+
+  <h3 class="plain" id="a-d">Annexe D — Liens et identifiants</h3>
+  <table>
+    <thead><tr><th style="width:32%">Élément</th><th>Valeur</th></tr></thead>
+    <tbody>
+      <tr><td>Dépôt Git</td><td><span class="mono">github.com/Givemeboga/spring-petclinic</span></td></tr>
+      <tr><td>Version présentée</td><td>tag <code>v4.2.0</code>, commit <code>edd98944a9b3</code></td></tr>
+      <tr><td>Image déployée</td><td><code>spring-petclinic:4.2.0</code>, <code>sha256:c188aeff06ef1a59c8bcceb690ffe95b1c4e6ee9f950228d7962b601cb5586e1</code></td></tr>
+      <tr><td>Preuves par exigence</td><td><code>docs/EVIDENCE.md</code></td></tr>
+      <tr><td>Preuves des releases</td><td><code>docs/evidence/release-4.0.0.md</code>, <code>-4.1.0.md</code>, <code>-4.2.0.md</code></td></tr>
+      <tr><td>Scénario de soutenance</td><td><code>docs/DEMO.md</code></td></tr>
+    </tbody>
+  </table>
+  <div class="caption tcap">Liens et identifiants figés</div>
+
+  <h3 class="plain" id="a-e">Annexe E — Déclaration d'originalité</h3>
+  <p>Nous, soussignés, membres de l'équipe, déclarons que ce projet est notre propre travail, réalisé
+  dans le cadre du projet fil rouge DevOps / DevSecOps (2026-2027). L'application Spring PetClinic est un
+  projet open source de l'équipe Spring (licence Apache 2.0) : son état d'origine est marqué par le tag
+  <code>baseline-upstream</code>, et seul le travail postérieur à ce tag est le nôtre. Les composants
+  tiers (outils, images, bibliothèques, polices, icônes) sont utilisés sous leur licence et listés dans
+  la documentation. Aucun secret, mot de passe ni donnée personnelle n'est publié dans le dépôt.</p>
+  <table>
+    <thead><tr><th style="width:40%">Nom</th><th style="width:25%">Date</th><th>Signature</th></tr></thead>
+    <tbody>
+      <tr><td>Youssef Ben Chaouacha</td><td></td><td style="height:22pt"></td></tr>
+      <tr><td>Jasser Fattouhi</td><td></td><td style="height:22pt"></td></tr>
+      <tr><td>Iheb Ben Massoud</td><td></td><td style="height:22pt"></td></tr>
+    </tbody>
+  </table>
+</section>
+
+</body>
+</html>
