@@ -1,0 +1,446 @@
+/* Rapport technique : mise en page A4 imprimée par Chrome (voir build.py).
+   L'en-tête, le pied de page et la numérotation sont ajoutés après l'impression par build.py. */
+
+@page {
+  size: A4;
+  margin: 25mm 22mm 20mm 22mm;
+}
+
+@page cover {
+  margin: 0;
+}
+
+:root {
+  --accent: #910014;
+  --ink: #1d1d1f;
+  --ink-soft: #46464b;
+  --muted: #6b6b70;
+  --rule: #bdbcb8;
+  --rule-soft: #e4e2de;
+  --band: #f6f5f2;
+  --code-bg: #f6f6f4;
+}
+
+html {
+  font-family: "Liberation Serif", "Times New Roman", Times, serif;
+  font-size: 11pt;
+  line-height: 1.37;
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  counter-reset: chapter;
+}
+
+p {
+  margin: 0 0 7pt 0;
+  text-align: justify;
+  hyphens: auto;
+  orphans: 3;
+  widows: 3;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+code, pre, .mono {
+  font-family: "Liberation Mono", Consolas, "Courier New", monospace;
+  font-size: 8.7pt;
+}
+
+code {
+  background: var(--code-bg);
+  padding: 0 1.5pt;
+  border-radius: 2pt;
+}
+
+pre {
+  background: var(--code-bg);
+  border: 0.5pt solid var(--rule-soft);
+  border-radius: 3pt;
+  padding: 7pt 9pt;
+  margin: 5pt 0 10pt 0;
+  white-space: pre-wrap;
+  line-height: 1.32;
+  break-inside: avoid;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+}
+
+pre .c {
+  color: #6f746f;
+  font-style: italic;
+}
+
+ul, ol {
+  margin: 0 0 8pt 0;
+  padding-left: 16pt;
+}
+
+li {
+  margin-bottom: 3pt;
+  text-align: justify;
+}
+
+li::marker {
+  color: var(--accent);
+}
+
+/* ---------- Couverture ---------- */
+
+.cover {
+  page: cover;
+  position: relative;
+  width: 210mm;
+  height: 296mm;
+  overflow: hidden;
+  break-after: page;
+}
+
+.cover .bg {
+  position: absolute;
+  inset: 0;
+  width: 210mm;
+  height: 296mm;
+}
+
+.cover .content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52mm;
+  text-align: center;
+}
+
+.cover .logo {
+  width: 67mm;
+}
+
+.cover h1 {
+  font-size: 23pt;
+  margin: 13mm 0 3mm 0;
+}
+
+.cover .line {
+  font-size: 15pt;
+  font-weight: bold;
+  margin: 2mm 0;
+}
+
+.cover .small-line {
+  font-size: 12.5pt;
+  font-weight: bold;
+  margin: 1.5mm 0;
+}
+
+.cover hr {
+  width: 92mm;
+  border: 0;
+  border-top: 1pt solid var(--accent);
+  margin: 9mm auto;
+}
+
+.cover .project {
+  font-size: 17pt;
+  font-weight: bold;
+}
+
+.cover .subtitle {
+  font-size: 13pt;
+  margin-top: 3mm;
+  line-height: 1.35;
+}
+
+.cover .tagline {
+  font-style: italic;
+  font-size: 10pt;
+}
+
+.cover .people {
+  position: absolute;
+  left: 18mm;
+  top: 216mm;
+  font-size: 12pt;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.cover .people b {
+  display: block;
+  margin-top: 4mm;
+}
+
+/* ---------- Pages liminaires ---------- */
+
+.front {
+  break-before: page;
+}
+
+.front h2 {
+  color: var(--ink);
+  font-size: 21pt;
+  font-weight: bold;
+  text-align: left;
+  margin: 2mm 0 2mm 0;
+  padding-bottom: 3mm;
+  border-bottom: 1pt solid var(--accent);
+}
+
+.front h2 + * {
+  margin-top: 4mm;
+}
+
+.summary-box {
+  background: var(--band);
+  border: 0.5pt solid var(--rule-soft);
+  border-radius: 3pt;
+  padding: 8pt 11pt;
+  margin: 10pt 0 10pt 0;
+}
+
+.summary-box p {
+  margin: 0;
+}
+
+.toc {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 10pt;
+  line-height: 1.2;
+}
+
+.toc li {
+  display: flex;
+  align-items: baseline;
+  margin: 0 0 0.6pt 0;
+  text-align: left;
+}
+
+.toc li::marker {
+  content: none;
+}
+
+.toc li.l1 {
+  font-weight: bold;
+  margin-top: 3.5pt;
+}
+
+.toc li.l2 {
+  padding-left: 15pt;
+  color: var(--ink-soft);
+}
+
+.toc li .dots {
+  flex: 1;
+  border-bottom: 0.8pt dotted #9a9a9a;
+  margin: 0 4pt;
+  transform: translateY(-3pt);
+}
+
+/* ---------- Chapitres ---------- */
+
+.chapter {
+  break-before: page;
+  counter-increment: chapter;
+  counter-reset: section figure table;
+}
+
+.chapter.unnumbered {
+  counter-increment: none;
+}
+
+.chapter > .ch-label {
+  color: var(--accent);
+  font-weight: bold;
+  font-size: 10.5pt;
+  letter-spacing: 1.6pt;
+  text-transform: uppercase;
+  margin-top: 4mm;
+}
+
+.chapter > h2 {
+  color: var(--ink);
+  font-size: 23pt;
+  line-height: 1.15;
+  text-align: left;
+  margin: 1.5mm 0 6mm 0;
+  padding-bottom: 2.5mm;
+  border-bottom: 1pt solid var(--accent);
+}
+
+.unnumbered > h2 {
+  margin-top: 4mm;
+}
+
+h3 {
+  color: var(--accent);
+  font-size: 14pt;
+  text-align: left;
+  margin: 15pt 0 6pt 0;
+  counter-increment: section;
+  break-after: avoid;
+}
+
+.chapter:not(.unnumbered) h3::before {
+  content: counter(chapter) "." counter(section) "\2002";
+}
+
+h3.plain {
+  counter-increment: none;
+}
+
+.chapter h3.plain::before {
+  content: none !important;
+}
+
+h4 {
+  font-size: 11.5pt;
+  margin: 11pt 0 5pt 0;
+  color: var(--ink);
+  break-after: avoid;
+}
+
+/* ---------- Tableaux (style « booktabs ») ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6pt 0 2pt 0;
+  font-size: 9.6pt;
+  line-height: 1.3;
+  border-top: 1.1pt solid var(--ink);
+  border-bottom: 1.1pt solid var(--ink);
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+th, td {
+  padding: 4pt 6pt;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  font-weight: bold;
+  border-bottom: 0.6pt solid var(--ink);
+  background: none;
+}
+
+tbody tr:nth-child(even) td {
+  background: var(--band);
+}
+
+td.ok {
+  color: #1d6b38;
+  font-weight: bold;
+}
+
+td.part {
+  color: #9a5a00;
+  font-weight: bold;
+}
+
+td.ko {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.caption {
+  text-align: center;
+  font-size: 9.4pt;
+  color: var(--ink-soft);
+  margin: 5pt 0 13pt 0;
+}
+
+.tcap::before {
+  counter-increment: table;
+  content: "Tableau " counter(chapter) "." counter(table) ". ";
+  font-weight: bold;
+  color: var(--ink);
+}
+
+.fcap::before {
+  counter-increment: figure;
+  content: "Figure " counter(chapter) "." counter(figure) ". ";
+  font-weight: bold;
+  color: var(--ink);
+}
+
+.annex .tcap::before {
+  content: "Tableau A." counter(table) ". ";
+}
+
+.annex .fcap::before {
+  content: "Figure A." counter(figure) ". ";
+}
+
+figure {
+  margin: 10pt 0 0 0;
+  text-align: center;
+  break-inside: avoid;
+}
+
+figure img {
+  max-width: 100%;
+  max-height: 70mm;
+  width: auto;
+  border: 0.5pt solid var(--rule);
+  border-radius: 2pt;
+}
+
+figure.small img {
+  max-height: 52mm;
+}
+
+figure svg {
+  max-width: 100%;
+}
+
+figure.chart svg {
+  width: 100%;
+  height: auto;
+}
+
+.shot-missing {
+  border: 1pt dashed var(--accent);
+  color: var(--accent);
+  padding: 22pt 10pt;
+  font-style: italic;
+}
+
+.callout {
+  background: var(--band);
+  border: 0.5pt solid var(--rule-soft);
+  border-radius: 3pt;
+  padding: 7pt 10pt;
+  margin: 7pt 0 11pt 0;
+}
+
+.callout p:last-child {
+  margin-bottom: 0;
+}
+
+.todo {
+  background: #fff3b0;
+}
+
+.keep {
+  break-inside: avoid;
+}
+
+.page-break {
+  break-before: page;
+}

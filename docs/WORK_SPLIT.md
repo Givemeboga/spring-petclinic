@@ -7,9 +7,9 @@
 
 | Member | Name | GitHub account | Main areas |
 |--------|------|----------------|------------|
-| Member A | TODO | TODO | Git strategy, Jenkins pipeline, Nexus, Kubernetes deployment |
-| Member B | TODO | TODO | Tests, UI redesign, monitoring |
-| Member C | TODO | TODO | SonarQube, Docker / Compose, DevSecOps, documentation |
+| Member A | Youssef Ben Chaouacha | Givemeboga | Git strategy, Jenkins pipeline, Nexus, Kubernetes deployment |
+| Member B | Jasser Fattouhi | Fattouhi | Tests, UI redesign, monitoring |
+| Member C | Iheb Ben Massaoud | IhebBM | SonarQube, Docker / Compose, DevSecOps, documentation |
 
 ## 2. Work split by requirement
 
@@ -59,7 +59,7 @@ TODO: pair sessions, joint decisions (e.g. local environment, registry choice), 
 
 We, the undersigned members of the team, declare that:
 
-- this project is our own work, carried out for the "Projet fil rouge DevOps / DevSecOps" (ESPRIT,
+- this project is our own work, carried out for the "Projet fil rouge DevOps / DevSecOps" (ESPRIM,
   2026–2027);
 - the application **Spring PetClinic** is an open-source project by the Spring team
   ([spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic), Apache License

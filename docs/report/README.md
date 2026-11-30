@@ -7,7 +7,7 @@
 
 ## Title page
 
-- Projet fil rouge DevOps / DevSecOps — ESPRIT, 5th year Cloud & Cybersecurity, 2026–2027
+- Projet fil rouge DevOps / DevSecOps — ESPRIM, 5th year Cloud & Cybersecurity, 2026–2027
 - Team: TODO (team) — Member A, Member B, Member C
 - Supervisor: TODO (team)
 - Repository: https://github.com/Givemeboga/spring-petclinic
