@@ -46,6 +46,7 @@ out/
 _site/
 *.css
 !petclinic.css
+!docs/report/rapport/rapport.css
 
 ### JMeter ###
 jmeter.log
@@ -59,3 +60,6 @@ infra/.env
 
 ### Database backups (personal data, never committed; see docs/RUNBOOK.md) ###
 /backups/
+
+### Python cache ###
+__pycache__/

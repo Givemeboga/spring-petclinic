@@ -48,7 +48,7 @@ against §12 of the official specification** and adjust the left column if it di
 | 15 | Dependency-Check (CVSS ≥ 7) and Trivy (HIGH/CRITICAL) blocking, justified; exceptions with owner and expiry | ✅ | E11 |
 | 16 | No secret in Git or in logs | ✅ | `docs/SECURITY.md` (summary), `docs/evidence/release-4.1.0.md` (0 password occurrences in logs) |
 | 17 | README + RUNBOOK with tested restore / rollback | ✅ | E12 |
-| 18 | Full pipeline green (J4) | ⏳ release 4.2.0 | to record in `docs/evidence/release-4.2.0.md` |
+| 18 | Full pipeline green (J4) | ✅ release 4.2.0, all 14 stages | `docs/evidence/release-4.2.0.md` |
 | 19 | Report, demo script, work split and declarations | 🟡 skeleton / templates | `docs/report/`, `docs/DEMO.md`, `docs/WORK_SPLIT.md` (to complete by the team) |
 
 ## Recorded evidence files
@@ -59,6 +59,7 @@ against §12 of the official specification** and adjust the left column if it di
 | `docs/evidence/sonar-02-after.md` | After fixes: gate OK, coverage, fixed issues |
 | `docs/evidence/release-4.0.0.md` | Release J1 + J2: builds, Nexus artifacts, image |
 | `docs/evidence/release-4.1.0.md` | Release J3: first deployment by Jenkins, smoke tests, secrets check |
+| `docs/evidence/release-4.2.0.md` | Release J4: all 14 stages green, scans, deployment, an incident and its fix |
 | `docs/evidence/ui/before/`, `ui/after/` | UI redesign screenshots, 10 screens × 3 widths |
 | `docs/SECURITY.md` § Results | Dependency-Check and Trivy results, residual risk |
 | `docs/MONITORING.md` § Verification | Alerts triggered and resolved |

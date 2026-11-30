@@ -26,5 +26,5 @@ Status: `todo` · `in progress` · `review` · `done`
 | T16 | E10 | J4 | Micrometer Prometheus endpoint, Prometheus + Grafana on Minikube | Member B | done | #17 |
 | T17 | E10 | J4 | Grafana dashboard JSON, alert rule and trigger procedure | Member B | done | #17 |
 | T18 | E11 | J4 | OWASP Dependency-Check (`failBuildOnCVSS=7`) and Trivy image scan, exception procedure | Member C | done | #19 |
-| T19 | E12 | J4 | `README.md`, `docs/RUNBOOK.md` (diagnostics, MySQL backup/restore, rollback) | Member C | review | |
+| T19 | E12 | J4 | `README.md`, `docs/RUNBOOK.md` (diagnostics, MySQL backup/restore, rollback) | Member C | done | #20 |
 | T20 | — | J4 | `docs/EVIDENCE.md`, `docs/report/`, `docs/DEMO.md`, `docs/WORK_SPLIT.md` | All | review | |

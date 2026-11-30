@@ -1,6 +1,6 @@
 # Spring PetClinic: CI/CD and DevSecOps
 
-"Projet fil rouge DevOps / DevSecOps", ESPRIT, 5th year Cloud & Cybersecurity, 2026–2027.
+"Projet fil rouge DevOps / DevSecOps", ESPRIM, 5th year Cloud & Cybersecurity, 2026–2027.
 
 This repository is a fork of [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic)
 (Spring Boot 4.2, Java 17, Maven). The application is **not rewritten**: the project industrializes it so
@@ -8,8 +8,9 @@ that every change goes automatically through tests, quality and security checks 
 artifact is published and deployed, in a controlled and reversible way, to a local Kubernetes cluster.
 
 - Upstream state: tag `baseline-upstream`. Everything after it is our work: `git log baseline-upstream..`
-- Releases: `v4.0.0` (CI, quality, artifacts), `v4.1.0` (Compose, Kubernetes deployment). See the
-  [GitHub releases](https://github.com/Givemeboga/spring-petclinic/releases).
+- Releases (Git tags, artifacts in Nexus): `v4.0.0` (CI, quality, artifacts), `v4.1.0` (Compose, Kubernetes
+  deployment), `v4.2.0` (monitoring, security scans, UI redesign, documentation). Evidence of each release:
+  `docs/evidence/release-*.md`.
 - Requirement-by-requirement proofs: [docs/EVIDENCE.md](docs/EVIDENCE.md). Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ## Architecture

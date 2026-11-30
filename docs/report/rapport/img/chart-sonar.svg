@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 254" width="640" height="254" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
+<rect x="190" y="11" width="11" height="11" rx="2" fill="#2a78d6"/>
+<text x="207" y="20" font-size="11" fill="#46464b" text-anchor="start" font-weight="normal">Première analyse</text>
+<rect x="311.6" y="11" width="11" height="11" rx="2" fill="#eb6834"/>
+<text x="328.6" y="20" font-size="11" fill="#46464b" text-anchor="start" font-weight="normal">Après corrections</text>
+<line x1="190.0" y1="38" x2="190.0" y2="218" stroke="#e4e2de" stroke-width="1"/>
+<text x="190.0" y="233" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">0</text>
+<line x1="266.0" y1="38" x2="266.0" y2="218" stroke="#e4e2de" stroke-width="1"/>
+<text x="266.0" y="233" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">10</text>
+<line x1="342.0" y1="38" x2="342.0" y2="218" stroke="#e4e2de" stroke-width="1"/>
+<text x="342.0" y="233" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">20</text>
+<line x1="418.0" y1="38" x2="418.0" y2="218" stroke="#e4e2de" stroke-width="1"/>
+<text x="418.0" y="233" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">30</text>
+<line x1="494.0" y1="38" x2="494.0" y2="218" stroke="#e4e2de" stroke-width="1"/>
+<text x="494.0" y="233" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">40</text>
+<line x1="570.0" y1="38" x2="570.0" y2="218" stroke="#e4e2de" stroke-width="1"/>
+<text x="570.0" y="233" font-size="10" fill="#6b6b70" text-anchor="middle" font-weight="normal">50</text>
+<text x="182" y="62" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Vulnérabilités</text>
+<path d="M190,44 H262.0 Q266.0,44 266.0,48 V54 Q266.0,58 262.0,58 H190 Z" fill="#2a78d6"/>
+<text x="272.0" y="55" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">10</text>
+<text x="196.0" y="71" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">0</text>
+<text x="182" y="108" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Anomalies bloquantes</text>
+<path d="M190,90 H208.8 Q212.8,90 212.8,94 V100 Q212.8,104 208.8,104 H190 Z" fill="#2a78d6"/>
+<text x="218.8" y="101" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">3</text>
+<text x="196.0" y="117" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">0</text>
+<text x="182" y="154" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Anomalies de sévérité élevée</text>
+<path d="M190,136 H300.0 Q304.0,136 304.0,140 V146 Q304.0,150 300.0,150 H190 Z" fill="#2a78d6"/>
+<text x="310.0" y="147" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">15</text>
+<text x="196.0" y="163" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">0</text>
+<text x="182" y="200" font-size="10.5" fill="#46464b" text-anchor="end" font-weight="normal">Anomalies ouvertes (toutes)</text>
+<path d="M190,182 H550.8 Q554.8,182 554.8,186 V192 Q554.8,196 550.8,196 H190 Z" fill="#2a78d6"/>
+<text x="560.8" y="193" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">48</text>
+<path d="M190,198 H353.2 Q357.2,198 357.2,202 V208 Q357.2,212 353.2,212 H190 Z" fill="#eb6834"/>
+<text x="363.2" y="209" font-size="10" fill="#1d1d1f" text-anchor="start" font-weight="normal">22</text>
+<line x1="190" y1="38" x2="190" y2="218" stroke="#6b6b70" stroke-width="1"/>
+</svg>
