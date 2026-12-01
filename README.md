@@ -2,6 +2,11 @@
 
 "Projet fil rouge DevOps / DevSecOps", ESPRIM, 5th year Cloud & Cybersecurity, 2026–2027.
 
+> **Livrables :** [rapport technique (PDF)](livrables/Rapport_technique_PetClinic_DevOps.pdf) ·
+> [présentation de la soutenance (PDF)](livrables/Presentation_soutenance_PetClinic_DevOps.pdf) ·
+> [script de la soutenance](docs/SCRIPT_SOUTENANCE.md) · [preuves E01–E12](docs/EVIDENCE.md) ·
+> [release v4.2.0](https://github.com/Givemeboga/spring-petclinic/releases/tag/v4.2.0)
+
 This repository is a fork of [spring-projects/spring-petclinic](https://github.com/spring-projects/spring-petclinic)
 (Spring Boot 4.2, Java 17, Maven). The application is **not rewritten**: the project industrializes it so
 that every change goes automatically through tests, quality and security checks before a versioned
@@ -159,7 +164,8 @@ Details: [docs/KUBERNETES.md](docs/KUBERNETES.md), [docs/MONITORING.md](docs/MON
 | [docs/DESIGN.md](docs/DESIGN.md) | UI redesign | J3.5 |
 | [docs/EVIDENCE.md](docs/EVIDENCE.md) | Proof for each requirement | all |
 | [docs/DEMO.md](docs/DEMO.md) | 15-minute demonstration script | |
-| [docs/report/](docs/report/) | Project report | |
+| [livrables/](livrables/) | Technical report and defense presentation (PDF) | |
+| [docs/report/rapport/](docs/report/rapport/) | Report sources (HTML, CSS, charts) and build script | |
 | [docs/TASKS.md](docs/TASKS.md), [docs/WORK_SPLIT.md](docs/WORK_SPLIT.md) | Tasks, work split, declarations | |
 
 ## Upstream application

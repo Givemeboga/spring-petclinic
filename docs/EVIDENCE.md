@@ -49,7 +49,7 @@ against §12 of the official specification** and adjust the left column if it di
 | 16 | No secret in Git or in logs | ✅ | `docs/SECURITY.md` (summary), `docs/evidence/release-4.1.0.md` (0 password occurrences in logs) |
 | 17 | README + RUNBOOK with tested restore / rollback | ✅ | E12 |
 | 18 | Full pipeline green (J4) | ✅ release 4.2.0, all 14 stages | `docs/evidence/release-4.2.0.md` |
-| 19 | Report, demo script, work split and declarations | 🟡 skeleton / templates | `docs/report/`, `docs/DEMO.md`, `docs/WORK_SPLIT.md` (to complete by the team) |
+| 19 | Report, defense presentation, script, work split and declarations | ✅ report and presentation; AI declaration to sign by the team | `livrables/` (report and presentation, PDF), `docs/SCRIPT_SOUTENANCE.md`, `docs/WORK_SPLIT.md` |
 
 ## Recorded evidence files
 
