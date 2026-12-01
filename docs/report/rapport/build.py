@@ -23,7 +23,7 @@ import fitz  # PyMuPDF
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "rapport.html"
-OUTPUT = HERE.parent / "Rapport_technique_PetClinic_DevOps.pdf"
+OUTPUT = HERE.parents[2] / "livrables" / "Rapport_technique_PetClinic_DevOps.pdf"
 HEADER_TEXT = "Spring PetClinic — Rapport technique DevOps / DevSecOps"
 RED = (0x91 / 255, 0x00 / 255, 0x14 / 255)
 BROWSERS = [
